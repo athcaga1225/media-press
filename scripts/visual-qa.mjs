@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true });
+const page=await browser.newPage({viewport:{width:1440,height:1100}});
+await page.goto('http://127.0.0.1:5174');
+await page.evaluate(()=>document.fonts.ready);
+await page.screenshot({path:'.playwright/redesign-desktop.png',fullPage:true,animations:'disabled'});
+await page.setViewportSize({width:390,height:844});
+await page.screenshot({path:'.playwright/redesign-mobile.png',fullPage:true,animations:'disabled'});
+console.log({overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});
+await browser.close();

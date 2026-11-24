@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+.playwright/
+
+# Machine-specific hosting identity and local credentials
+.openai/
+.env
+.env.*
+!.env.example
+*.log
+
+# Generated media engines and fonts (recreated by npm run prepare:assets)
+/public/engine/ffmpeg-core.js
+/public/engine/ffmpeg-core.wasm.bin
+/public/fonts/press-*.woff2
+/assets/fonts/*.ttf

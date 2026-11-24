@@ -1,0 +1,14 @@
+FFmpeg WASM core 0.12.10, unmodified, with gzip transport compression.
+The core includes GPL components (including x264).
+Corresponding source and build recipes:
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10
+Component sources and full license information:
+https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v0.12.10/packages/core/README.md
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+https://www.gnu.org/licenses/gpl-3.0.html
+
+GIF optimization: gifsicle-wasm-browser 1.5.19 (MIT wrapper),
+embedding Gifsicle 1.92 (GPL-2.0).
+https://github.com/renzhezhilu/gifsicle-wasm-browser
+https://github.com/kohler/gifsicle/tree/v1.92
+https://github.com/kohler/gifsicle/blob/v1.92/COPYING

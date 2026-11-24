@@ -1,0 +1,10 @@
+{
+  "regular": {
+    "url": "https://fonts.gstatic.com/s/notosanstc/v40/-nFuOG829Oofr2wohFbTp9ifNAn722rq0MXz76Cy_Co.ttf",
+    "sha256": "619662a0583f38311e92666927e5edbfd30f2a1fbe8593685660bd11bdd46a10"
+  },
+  "semibold": {
+    "url": "https://fonts.gstatic.com/s/notosanstc/v40/-nFuOG829Oofr2wohFbTp9ifNAn722rq0MXz7361_Co.ttf",
+    "sha256": "110799f1350c08512b996d97d8a71170d945f1f6d2f67f80df0b8a7ad8e52108"
+  }
+}

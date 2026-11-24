@@ -1,0 +1,14 @@
+# Product
+<!-- impeccable:product-schema 1 -->
+## Platform
+web
+## Product Purpose
+繁體中文線上媒體壓縮與轉檔，參考 ezgif.com。使用者指定目標大小，系統實際量測輸出並報告是否達標。
+## Capabilities and Constraints
+壓縮 JPG、PNG、WebP、GIF、MP4；MP4、MOV 轉 WebP、GIF。
+使用者確認：保留原始尺寸、影格率；做不到指定大小就提示。保留完整片長。
+KB = 1000 bytes。不得偽造成功、進度或結果。
+## Stack
+Implementation assumption: Vite vanilla JavaScript, browser-local Canvas and FFmpeg WASM. No uploaded user media, no account required by the application itself. Hosting may require owner sign-in.
+## Open decisions
+Large-file server processing, public audience and custom domain are not requested. Working name「小一點」is an implementation choice.
