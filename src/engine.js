@@ -10,11 +10,11 @@ export function stopEngine() {
 async function getEngine(signal, report) {
   if (ffmpeg?.loaded) return ffmpeg;
   if (!loadPromise) loadPromise = (async () => {
-    report('正在載入轉檔引擎，首次約需下載 10 MB…');
+    report('首次使用需下載轉檔工具（約 10 MB），請稍候…');
     const f = new FFmpeg(); ffmpeg = f;
     f.on('log', ({ message }) => { logs.push(message); if (logs.length > 150) logs.shift(); });
     const response = await fetch('/engine/ffmpeg-core.wasm.bin', { signal });
-    if (!response.ok) throw new Error('無法下載轉檔引擎，請確認網路連線後重試。');
+    if (!response.ok) throw new Error('無法載入轉檔工具。請確認網路連線後再試。');
     const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
     const wasmURL = URL.createObjectURL(await new Response(stream, { headers: { 'Content-Type': 'application/wasm' } }).blob());
     try { await f.load({ coreURL: `${location.origin}/engine/ffmpeg-core.js`, wasmURL }); }
@@ -39,23 +39,23 @@ async function canvasCompress(file, type, target, signal, report) {
   const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0); image.close();
   try {
     const result = await searchQuality(async (quality, attempt) => {
-      check(signal); report(`正在測試第 ${attempt} 組品質，保留 ${canvas.width} × ${canvas.height}…`);
+      check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，尺寸 ${canvas.width} × ${canvas.height} px…`);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, `image/${type === 'jpg' ? 'jpeg' : type}`, quality));
-      if (!blob || blob.type !== `image/${type === 'jpg' ? 'jpeg' : type}`) throw new Error('此瀏覽器不支援該格式編碼，請使用新版 Chrome 或 Edge。');
+      if (!blob || blob.type !== `image/${type === 'jpg' ? 'jpeg' : type}`) throw new Error('此瀏覽器無法輸出這個格式，請改用最新版 Chrome 或 Edge。');
       return { blob, size: blob.size };
     }, target, .01, .98);
     check(signal); return result;
   } finally { canvas.width = canvas.height = 1; }
 }
 async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
-  if (!('ImageDecoder' in window) || !await ImageDecoder.isTypeSupported('image/webp')) throw new Error('此瀏覽器無法解碼動態 WebP。請使用新版 Chrome 或 Edge，或改傳 GIF / MP4。');
+  if (!('ImageDecoder' in window) || !await ImageDecoder.isTypeSupported('image/webp')) throw new Error('此瀏覽器無法讀取 WebP 動畫。請改用最新版 Chrome 或 Edge，或選擇 GIF／MP4 檔案。');
   const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type: 'image/webp' });
   try {
     await decoder.tracks.ready;
     const count = decoder.tracks.selectedTrack.frameCount;
     let manifest = '', lastName;
     for (let i = 0; i < count; i++) {
-      check(signal); report(`正在解碼 WebP：${i + 1} / ${count} 影格…`);
+      check(signal); report(`正在讀取 WebP 動畫：${i + 1} / ${count} 個影格…`);
       const { image } = await decoder.decode({ frameIndex: i });
       try {
         const canvas = new OffscreenCanvas(image.displayWidth, image.displayHeight);
@@ -112,7 +112,7 @@ export async function processMedia(file, output, target, signal, report) {
       // Each palette/dither variant comes from the original video. Stable
       // ordered dithering is often substantially easier for GIF to compress.
       for (const dither of ['sierra2_4a', 'bayer:bayer_scale=3', 'none']) {
-        check(signal); report(`正在建立 GIF 色盤，保留原始尺寸與播放節奏…`);
+        check(signal); report(`正在準備 GIF 色彩，保留原始尺寸與播放時間…`);
         const filter = `[0:v]split[a][b];[a]palettegen=max_colors=256:reserve_transparent=1[p];[b][p]paletteuse=dither=${dither}:diff_mode=rectangle[v]`;
         const code = await f.exec(['-hide_banner', '-y', ...input, '-filter_complex', filter,
           '-map', '[v]', ...frameLimit, '-fps_mode', 'passthrough', '-loop', '0', outputName]);
@@ -124,7 +124,7 @@ export async function processMedia(file, output, target, signal, report) {
       return { ...await optimizeGifCandidates(bases, target, signal, report), format };
     }
     const encode = async (quality, attempt) => {
-      check(signal); report(`正在編碼第 ${attempt} 組設定，保留原始尺寸與影格率…`);
+      check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，保留原始尺寸與影格率…`);
       let options;
       if (format === 'png') {
         const colors = Math.max(4, Math.min(256, Math.round(quality)));
@@ -150,7 +150,7 @@ export async function processMedia(file, output, target, signal, report) {
       logs = [];
       const code = await f.exec(['-hide_banner', '-y', ...input, ...options, outputName]);
       check(signal);
-      if (code !== 0) throw new Error('編碼失敗：檔案可能損壞、編碼不支援，或裝置記憶體不足。請改用較小檔案或新版 Chrome。');
+      if (code !== 0) throw new Error('無法完成轉檔。檔案可能損壞、使用不支援的格式，或超出裝置可用記憶體。請改用較小的檔案或最新版 Chrome。');
       const bytes = await f.readFile(outputName);
       const mime = { png: 'image/png', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4' }[format];
       const blob = new Blob([bytes], { type: mime });
@@ -162,7 +162,7 @@ export async function processMedia(file, output, target, signal, report) {
     if (format === 'webp') {
       // Graphics can be smaller in true lossless mode than in high-quality lossy
       // mode. Never force them through lossy encoding if lossless already fits.
-      report('正在測試無損 WebP 動畫，保留原始尺寸與播放節奏…');
+      report('正在嘗試無損 WebP 編碼，保留原始尺寸與播放時間…');
       const lossless = await encode(-1, 1);
       if (lossless.size <= target) result = { ...lossless, met: true, lossless: true };
       else {

@@ -3,8 +3,8 @@ export const SVG_LIMIT = 5_000_000;
 function check(signal) { if (signal?.aborted) throw new DOMException('處理已停止', 'AbortError'); }
 export function svgUrl(value) {
   let url;
-  try { url = new URL(value.trim()); } catch { throw new Error('請貼上完整的 HTTPS SVG 網址。'); }
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('請使用不含帳號密碼的 HTTPS SVG 網址。');
+  try { url = new URL(value.trim()); } catch { throw new Error('請貼上完整的 SVG 網址，開頭須為 https://。'); }
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('請使用公開的 HTTPS SVG 連結，網址中不可包含帳號或密碼。');
   if (url.hostname === 'github.com' && /^\/[^/]+\/[^/]+\/blob\//.test(url.pathname)) {
     url.hostname = 'raw.githubusercontent.com'; url.pathname = url.pathname.replace('/blob/', '/'); url.search = '';
   }
@@ -32,10 +32,10 @@ export function parseSvg(text) {
   // image rendering; never resolve its external DTD.
   text = text.replace(/<!DOCTYPE[^>]*>/gi, '');
   let doc = new DOMParser().parseFromString(text, 'image/svg+xml'), root = doc.documentElement;
-  if (doc.querySelector('parsererror') || root.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== SVG_NS)) throw new Error('檔案內容不是有效 SVG。請使用 SVG 檔案的直接網址，不是網頁網址。');
+  if (doc.querySelector('parsererror') || root.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== SVG_NS)) throw new Error('無法讀取 SVG 內容。請選擇有效的 SVG 檔案，或使用 SVG 檔案的直接連結。');
   if (!root.namespaceURI) { root.setAttribute('xmlns', SVG_NS); doc = new DOMParser().parseFromString(new XMLSerializer().serializeToString(root), 'image/svg+xml'); root = doc.documentElement; }
   for (const node of [...doc.getElementsByTagName('*')]) {
-    if (node.localName === 'foreignObject') throw new Error('此 SVG 含內嵌 HTML，目前無法可靠轉成 PNG；請先將內容轉為 SVG 路徑。');
+    if (node.localName === 'foreignObject') throw new Error('此 SVG 含有尚不支援的內嵌 HTML。請先將內容轉為 SVG 路徑再試。');
     if (node.localName === 'script') { node.remove(); continue; }
     for (const attr of [...node.attributes]) {
       if (/^on/i.test(attr.name)) { node.removeAttributeNode(attr); continue; }
@@ -62,7 +62,7 @@ export async function loadSvgUrl(value, signal) {
   const timer = setTimeout(() => timeout.abort(), 20000);
   try {
     const response = await fetch(url, { signal: timeout.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!response.ok) throw new Error(`網址回傳 HTTP ${response.status}，請確認連結可公開讀取。`);
+    if (!response.ok) throw new Error(`無法讀取此連結（HTTP ${response.status}）。請確認連結可公開開啟，或先下載 SVG 再選擇檔案。`);
     if (Number(response.headers.get('content-length')) > SVG_LIMIT) throw new Error('SVG 超過 5 MB，請改用較小的檔案。');
     const reader = response.body.getReader(), chunks = []; let size = 0;
     try {
@@ -76,8 +76,8 @@ export async function loadSvgUrl(value, signal) {
     return new File([blob], name, { type: 'image/svg+xml' });
   } catch (error) {
     check(signal);
-    if (timeout.signal.aborted) throw new Error('讀取 SVG 網址逾時，請重試或先下載再上傳。');
-    if (error instanceof TypeError) throw new Error('無法讀取此網址：來源可能禁止跨站存取（CORS）。請使用可直接讀取的 SVG 連結，或下載後上傳。');
+    if (timeout.signal.aborted) throw new Error('讀取 SVG 超過等待時間。請重試，或先下載 SVG 再選擇檔案。');
+    if (error instanceof TypeError) throw new Error('無法讀取此 SVG 網址。來源可能不允許跨站讀取，或目前無法連線。請先下載 SVG，再選擇檔案轉檔。');
     throw error;
   } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
 }
@@ -98,7 +98,7 @@ export async function convertSvg(file, options, signal, report) {
   const source = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' }));
   const image = new Image();
   try {
-    report(`正在轉成 PNG：${width} × ${height} px…`);
+    report(`正在產生 PNG：${width} × ${height} px…`);
     await new Promise((resolve, reject) => {
       const abort = () => finish(new DOMException('處理已停止', 'AbortError'));
       const timer = setTimeout(() => finish(new Error('SVG 繪製逾時，請減少尺寸或簡化 SVG。')), 15000);
@@ -113,7 +113,7 @@ export async function convertSvg(file, options, signal, report) {
       if (options.background === 'white') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); }
       ctx.drawImage(image, 0, 0, width, height);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      check(signal); if (!blob) throw new Error('PNG 產生失敗，請降低輸出尺寸再試。');
+      check(signal); if (!blob) throw new Error('無法產生 PNG。請降低輸出寬度或倍率後再試。');
       return { blob, size: blob.size, format: 'png', width, height, converted: true };
     } finally { canvas.width = canvas.height = 1; }
   } finally { image.src = ''; URL.revokeObjectURL(source); }

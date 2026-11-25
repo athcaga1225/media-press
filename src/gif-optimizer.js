@@ -94,7 +94,7 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
   async function consider(result, exact = false) {
     check(signal);
     const sample = await sampler(result.blob, signal);
-    if (sample.timing.width !== reference.timing.width || sample.timing.height !== reference.timing.height || sample.timing.duration !== reference.timing.duration) throw new Error('GIF 最佳化改變了尺寸或播放時間，已停止輸出。');
+    if (sample.timing.width !== reference.timing.width || sample.timing.height !== reference.timing.height || sample.timing.duration !== reference.timing.duration) throw new Error('無法在保留尺寸與播放時間的情況下完成 GIF 壓縮，已停止輸出。請改用其他檔案或格式。');
     if (result.size < smallest.size) smallest = result;
     if (result.size > target) return;
     const error = reference.pixels && sample.pixels ? pixelError(reference.pixels, sample.pixels) : result.lossy + (256 - result.colors) / 2;
@@ -108,7 +108,7 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
     const encode = (colors, lossy) => {
       const key = `${colors}/${lossy}`;
       if (!cache.has(key)) {
-        report(`正在最佳化 GIF：第 ${++attempt} 組設定，${colors} 色${lossy ? '、調整有損程度' : '、不增加有損壓縮'}…`);
+        report(`正在壓縮 GIF：第 ${++attempt} 組設定（${colors} 色）…`);
         cache.set(key, optimize(base, colors, lossy, signal));
       }
       return cache.get(key);
