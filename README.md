@@ -60,3 +60,13 @@ Gifsicle 的 Worker 支援真正取消。10 MB 以上的中間 GIF 採較快的 
 此專案使用獨立的 Git 儲存庫，預定為私人 `media-press`。只追蹤原始碼、套件鎖定檔、測試與說明；測試截圖、node_modules、建置輸出、本機 Sites 識別與下載快取不追蹤。
 
 GitHub Actions 會在 main 分支推送和 pull request 時執行單元測試及正式建置，不部署網站。合成媒體的瀏覽器測試需另在有 Chrome 的本機執行。
+
+## SVG → PNG
+
+上傳 SVG 或貼上公開 HTTPS SVG 直接網址，支援 GitHub blob 連結。可指定寬度、1×/2×/4× 倍率與透明／白色背景。此模式以指定尺寸輸出 PNG，不套用壓縮大小上限。
+
+網址於瀏覽器讀取，不附帳密與 referrer，20 秒逾時、最大 5 MB。來源必須允許 CORS，禁止跨站時提示改用上傳。最長輸出邊 16,384 px、總像素 4,000 萬以內。
+
+SVG 經 XML 解析並以受限的 image context 繪製，不插入頁面 DOM。移除腳本和事件屬性，拒絕外部素材、CSS import 與 foreignObject，避免缺少內容的 PNG。文字建議轉為路徑以確保外觀一致。
+
+`node scripts/svg-qa.mjs` 驗證上傳／網址、尺寸／倍率、透明度、GitHub 連結、viewBox／單位、錯誤輸入與桌面／手機排版。

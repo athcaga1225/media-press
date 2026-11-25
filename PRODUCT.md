@@ -12,3 +12,5 @@ KB = 1000 bytes。不得偽造成功、進度或結果。
 Implementation assumption: Vite vanilla JavaScript, browser-local Canvas and FFmpeg WASM. No uploaded user media, no account required by the application itself. Hosting may require owner sign-in.
 ## Open decisions
 Large-file server processing, public audience and custom domain are not requested. Working name「小一點」is an implementation choice.
+
+新增 SVG 檔案與公開 HTTPS 網址轉 PNG，支援自訂等比例寬度、1×/2×/4× 與透明／白色背景；網址受來源 CORS 限制。SVG 分頁不套用檔案大小壓縮上限。
