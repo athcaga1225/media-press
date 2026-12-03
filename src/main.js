@@ -205,3 +205,8 @@ $('#download-zip').onclick = async () => {
     busy = packing = false; $('#cancel').textContent = '停止處理'; sync();
   }
 };
+
+// Selects can match :focus-visible even after a mouse click. Track Tab navigation
+// so pointer users do not get duplicate rings on a field and its unit selector.
+document.addEventListener('keydown', event => { if (event.key === 'Tab') document.documentElement.classList.add('keyboard-navigation'); }, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-navigation'), true);

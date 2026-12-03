@@ -31,3 +31,5 @@ Batch download appears below the scrollable queue once results exist, with the a
 At widths above 720px the workbench height is clamp(560px, 100dvh - 300px, 660px), unchanged across file count, modes, processing, preview and ZIP states. Grid rows use minmax(0, 1fr). The file list absorbs available space and scrolls internally; ZIP and status remain outside it, with bounded status text. The right sidebar scrolls independently when explanations expand. The SVG source area can scroll when its URL form needs more room. Mobile retains natural document flow. Waiting rows omit a redundant waiting status to keep the list compact.
 
 The page uses a minimum viewport-height column: the footer sits at the viewport bottom when content is short and follows content when long. It never overlays the workbench.
+
+Settings fields retain their normal borders on pointer focus. Tab navigation shows one 2px ring on the field group or standalone select; never stack a group ring and a unit-select ring.

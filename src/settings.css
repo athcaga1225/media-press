@@ -53,7 +53,7 @@
 .settings .field-label span{font-size:12px;font-weight:400;color:var(--muted)}
 .settings .target-controls{display:flex;flex-direction:column;gap:12px;max-width:none}
 .settings .target-controls .size-input{width:100%;max-width:none;min-width:0;height:54px;display:flex;align-items:center;border:1px solid #dbe2ef;border-radius:10px;margin:0;background:#fff}
-.settings .size-input:focus-within,.settings .svg-width-row:focus-within{outline:3px solid #d3dfff;border-color:var(--blue);outline-offset:1px}
+.settings .size-input:focus-within,.settings .svg-width-row:focus-within{outline:0;border-color:#dbe2ef}
 .settings .size-input input{font-size:23px;color:var(--ink);min-width:0;width:100%;line-height:1.3;padding:11px 14px;letter-spacing:-.02em;margin:0}
 .settings .size-input input:focus-visible,.settings .svg-width-row input:focus-visible{outline:0}
 .settings .size-input select{height:52px;min-width:70px;border:0;border-left:1px solid #edf0f5;border-radius:0;margin:0;font-size:14px;color:var(--ink);padding:0 30px 0 14px;background-position:right 10px center}
@@ -188,3 +188,9 @@ header,footer{flex:0 0 auto}
 header .private{margin-left:auto}
 main{flex:1 0 auto;margin-top:0;margin-bottom:0}
 footer{margin-top:24px;margin-bottom:0}
+
+/* Pointer focus keeps ordinary field borders; keyboard focus has one thin ring. */
+.settings :is(input,select):focus{outline:0;box-shadow:none}
+html.keyboard-navigation .settings :is(.size-input,.svg-width-row):focus-within{outline:2px solid var(--blue);outline-offset:2px}
+html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var(--blue);outline-offset:2px}
+.compression-options input:focus-visible+span{outline-width:2px}
