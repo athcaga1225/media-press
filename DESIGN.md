@@ -28,10 +28,12 @@ Switching compression methods must not change the panel or page height: both fie
 Batch download appears below the scrollable queue once results exist, with the available count and a compact live status. Keep it outside the scrolling list and preserve individual downloads. Packaging disables mutations, reports real file counts, and supports cancellation.
 
 ## Fixed desktop frame
-At widths above 720px the workbench height is clamp(560px, 100dvh - 300px, 660px), unchanged across file count, modes, processing, preview and ZIP states. Grid rows use minmax(0, 1fr). The file list absorbs available space and scrolls internally; ZIP and status remain outside it, with bounded status text. The right sidebar scrolls independently when explanations expand. The SVG source area can scroll when its URL form needs more room. Mobile retains natural document flow. Waiting rows omit a redundant waiting status to keep the list compact.
+At widths above 720px the entire page occupies exactly 100dvh: header and footer are fixed-size flex items, main and workspace use flex: 1 with min-height: 0. The workbench takes the remaining viewport height, unchanged across file count, modes, processing, preview and ZIP states. There is no desktop document scrolling or independent minimum workbench height. Short windows use compact header/title spacing. Grid rows use minmax(0, 1fr). The file list absorbs available space and scrolls internally; ZIP and status remain outside it, with bounded status text. The right sidebar scrolls independently when explanations expand. The SVG source area can scroll when its URL form needs more room. Mobile retains natural document flow. Waiting rows omit a redundant waiting status to keep the list compact.
 
 The page uses a minimum viewport-height column: the footer sits at the viewport bottom when content is short and follows content when long. It never overlays the workbench.
 
 Settings fields retain their normal borders on pointer focus. Tab navigation shows one 2px ring on the field group or standalone select; never stack a group ring and a unit-select ring.
 
 The entire upload surface opens the file picker on pointer click, excluding embedded interactive controls (especially the SVG URL form). The existing choose button remains the keyboard entry point. Disable whole-surface picking while processing or packaging. The page heading has 40px bottom spacing above the workbench.
+
+At short desktop heights, the left work area may scroll internally so upload, ZIP download and messages remain reachable; the file list retains a usable minimum scroll area. Never hide inaccessible controls just to suppress the document scrollbar.
