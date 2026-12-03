@@ -33,3 +33,5 @@ At widths above 720px the workbench height is clamp(560px, 100dvh - 300px, 660px
 The page uses a minimum viewport-height column: the footer sits at the viewport bottom when content is short and follows content when long. It never overlays the workbench.
 
 Settings fields retain their normal borders on pointer focus. Tab navigation shows one 2px ring on the field group or standalone select; never stack a group ring and a unit-select ring.
+
+The entire upload surface opens the file picker on pointer click, excluding embedded interactive controls (especially the SVG URL form). The existing choose button remains the keyboard entry point. Disable whole-surface picking while processing or packaging. The page heading has 40px bottom spacing above the workbench.

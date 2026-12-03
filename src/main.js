@@ -26,6 +26,7 @@ function sync() {
   $('#start').disabled = busy || !files.length || incompatible;
   $('#clear').disabled = busy || !files.length;
   $('#choose').disabled = busy;
+  $('#dropzone').classList.toggle('is-busy', busy);
   $('#cancel').hidden = !busy;
   $('#ready-hint').hidden = !incompatible;
   $('#ready-hint').textContent = incompatible ? '清單含影片，請移除影片或切回「指定大小」。' : busy ? '處理中，可隨時停止' : !files.length ? '請先加入檔案' : `將處理 ${files.length} 個檔案`;
@@ -128,6 +129,10 @@ $('#choose').onclick = () => $('#file-input').click();
 $('#file-input').onchange = e => addFiles(e.target.files);
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setMode(b.dataset.mode);
 const drop = $('#dropzone');
+drop.addEventListener('click', event => {
+  if (busy || event.defaultPrevented || event.target.closest('button,a,input,select,textarea,label,form,[contenteditable]')) return;
+  $('#file-input').click();
+});
 for (const event of ['dragover', 'dragenter']) drop.addEventListener(event, e => { e.preventDefault(); if (!busy) drop.classList.add('dragging'); });
 for (const event of ['dragleave', 'drop']) drop.addEventListener(event, e => { e.preventDefault(); drop.classList.remove('dragging'); });
 drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
