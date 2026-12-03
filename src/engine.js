@@ -22,11 +22,11 @@ async function getEngine(signal, report) {
       state.last = performance.now();
       state.report(`${state.label} · 已讀取 ${Number(frame[1]) + 1} 個影格（${Math.max(0, Number(frame[2])).toFixed(1)}${state.duration > 0 ? ` / ${state.duration.toFixed(1)}` : ''} 秒）`);
     });
-    const response = await fetch('/engine/ffmpeg-core.wasm.bin', { signal });
+    const response = await fetch(`${import.meta.env.BASE_URL}engine/ffmpeg-core.wasm.bin`, { signal });
     if (!response.ok) throw new Error('無法載入轉檔工具。請確認網路連線後再試。');
     const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
     const wasmURL = URL.createObjectURL(await new Response(stream, { headers: { 'Content-Type': 'application/wasm' } }).blob());
-    try { await f.load({ coreURL: `${location.origin}/engine/ffmpeg-core.js`, wasmURL }); }
+    try { await f.load({ coreURL: new URL(`${import.meta.env.BASE_URL}engine/ffmpeg-core.js`, location.href).href, wasmURL }); }
     finally { URL.revokeObjectURL(wasmURL); }
     return f;
   })().catch(e => { stopEngine(); throw e; });
