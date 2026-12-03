@@ -1,19 +1,31 @@
 # 小一點 design system
 
 ## Mode and scene
-Operate. Desktop upload-limit workflow in normal room light. The user rejected the initial interface as too templated; the current interface uses a single workbench with a file tray and a shared horizontal output dock.
+Operate. Desktop upload-limit workflow in normal room light. The user rejected the initial interface as too templated; the user supplied a workbench reference, then requested a compact upload surface with the file queue underneath on the left and processing settings on the right. Follow this composition.
 
 ## Composition
-1320px maximum width. Typographic heading at left, brief usage context at right. Full-width tabbed workbench, open upload surface with file tray at right. Target size, preservation rules and primary processing action share a bottom dock. No nested cards or detached settings card. At 720px the tray and dock stack.
+Desktop uses 1120px maximum width and a compact single-line heading. Full-width tabs above one rounded workbench. A compact dashed upload area (about 140px high) and a wide file queue occupy the flexible left column. The header privacy statement remains visible on desktop; mobile keeps the local privacy note. The right sidebar is 320px on desktop, 290px on intermediate screens, and stacks below the uploader at 720px. The left column follows upload, privacy, file list, ZIP download and status. The right column follows compression method, target or quality controls, preservation rule, then full-width start button. Both columns follow the same DOM and visual order on mobile.
 
 ## Typography
 Locally subset Noto Sans TC, 400 and 600. UI subsets are approximately 48/49 KB. Normal body text uses actual Regular glyphs; headings and selected controls use 600. ASCII target-size numerals use Arial for compact, stable numeric widths. A 48px desktop heading steps down to 36px mobile. Task controls 13–14px, secondary details 11–12px.
 
 ## Palette
-Ink #222a36, action #315fe9, muted #667181, canvas #f9fafc, tray #f7f9fd, output dock #edf2ff. Success #257043; warning #9a601c; errors #b3343e. Structural rules replace decorative shadows.
+Ink #222a36, action #315fe9, muted #667181, canvas #f9fafc, tray #f7f9fd, output dock #ffffff. Success #257043; warning #9a601c; errors #b3343e. Structural rules replace decorative shadows.
 
 ## Voice and terminology
 Use direct, neutral Traditional Chinese. Name the action and next step; avoid slogans, metaphors, anthropomorphic requests and subjective promises. Use 選擇檔案 / 檔案清單 / 預覽結果 / 下載檔案 consistently. Errors explain what failed and how to recover. Keep file size limits and SVG exceptions explicit.
 
 ## States and accessibility
 Empty, queued, engine loading, encoding, met/unmet target, failure, cancellation and individual downloads. Indeterminate progress only; no invented percentages. Focus rings, keyboard tab switching and reduced-motion support. Media names rendered as text. All results measured in bytes.
+
+## Compression sidebar
+Use ordinary bounded numeric fields and a separate unit selector. Presets sit below the target. In compression mode a two-option radio group selects a byte cap or image compression without a cap; preserve image files when switching. Quality levels apply to JPG / WebP; PNG / GIF use lossless optimization. Existing videos block unbounded mode with a clear inline recovery hint.
+
+The preservation statement uses an informational check icon; it is fixed, not an editable checkbox. The primary button names the missing action when empty and changes to compression / conversion when files exist. Processing details and three help questions stay collapsed. The queue scrolls within a bounded height; desktop rows place thumbnail, file information and actions side by side. Mobile rows put actions below file information. Preserve established typography and blue action color.
+
+Switching compression methods must not change the panel or page height: both field groups share one grid cell and the inactive group reserves intrinsic space while remaining invisible and disabled. Inputs align at 54px. Preserve values on switches; do not reserve this space in video conversion or SVG mode.
+
+Batch download appears below the scrollable queue once results exist, with the available count and a compact live status. Keep it outside the scrolling list and preserve individual downloads. Packaging disables mutations, reports real file counts, and supports cancellation.
+
+## Fixed desktop frame
+At widths above 720px the workbench height is clamp(560px, 100dvh - 300px, 660px), unchanged across file count, modes, processing, preview and ZIP states. Grid rows use minmax(0, 1fr). The file list absorbs available space and scrolls internally; ZIP and status remain outside it, with bounded status text. The right sidebar scrolls independently when explanations expand. The SVG source area can scroll when its URL form needs more room. Mobile retains natural document flow. Waiting rows omit a redundant waiting status to keep the list compact.

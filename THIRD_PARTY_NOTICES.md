@@ -17,3 +17,5 @@ GIF optimization uses gifsicle-wasm-browser 1.5.19 (MIT wrapper), embedding Gifs
 - Wrapper and build source: https://github.com/renzhezhilu/gifsicle-wasm-browser
 - Gifsicle corresponding source: https://github.com/kohler/gifsicle/tree/v1.92
 - License: https://github.com/kohler/gifsicle/blob/v1.92/COPYING
+
+ZIP downloads use @zip.js/zip.js 2.25.1 (BSD-3-Clause). Source: https://github.com/gildas-lormeau/zip.js . Full notice is included in public/engine/NOTICE.txt.

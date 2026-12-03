@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 await mkdir('public/fonts', { recursive: true });
 await mkdir('assets/fonts', { recursive: true });
 const manifest = JSON.parse(await readFile('assets/fonts/sources.json', 'utf8'));
-const sources = await Promise.all(['index.html','src/main.js','src/engine.js','src/search.js','src/gif-optimizer.js','src/svg.js'].map(p=>readFile(p,'utf8')));
+const sources = await Promise.all(['index.html','src/main.js','src/engine.js','src/search.js','src/gif-optimizer.js','src/svg.js','src/limits.js','src/archive.js'].map(p=>readFile(p,'utf8')));
 const text = [...new Set(Array.from(sources.join('') + Array.from({length:95},(_,i)=>String.fromCharCode(i+32)).join('')))].join('');
 for(const weight of ['regular','semibold']){
   const path = `assets/fonts/noto-tc-${weight}.ttf`, source = manifest[weight];

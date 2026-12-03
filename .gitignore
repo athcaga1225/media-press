@@ -4,7 +4,6 @@ dist/
 .playwright/
 
 # Machine-specific hosting identity and local credentials
-.openai/
 .env
 .env.*
 !.env.example
@@ -15,3 +14,5 @@ dist/
 /public/engine/ffmpeg-core.wasm.bin
 /public/fonts/press-*.woff2
 /assets/fonts/*.ttf
+
+.openai/

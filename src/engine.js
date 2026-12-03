@@ -1,18 +1,27 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { searchQuality } from './search.js';
+import { searchQuality, formatBytes } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
 let ffmpeg, loadPromise;
 let logs = [];
+let activeProgress = null;
 export function stopEngine() {
   if (ffmpeg) { try { ffmpeg.terminate(); } catch {} }
-  ffmpeg = null; loadPromise = null;
+  ffmpeg = null; loadPromise = null; activeProgress = null;
 }
 async function getEngine(signal, report) {
   if (ffmpeg?.loaded) return ffmpeg;
   if (!loadPromise) loadPromise = (async () => {
     report('首次使用需下載轉檔工具（約 10 MB），請稍候…');
     const f = new FFmpeg(); ffmpeg = f;
-    f.on('log', ({ message }) => { logs.push(message); if (logs.length > 150) logs.shift(); });
+    f.on('log', ({ message }) => {
+      logs.push(message); if (logs.length > 150) logs.shift();
+      const state = activeProgress;
+      if (!state || !message.includes('showinfo') || performance.now() - state.last < 400) return;
+      const frame = message.match(/n:\s*(\d+).*?pts_time:([\d.e+-]+)/);
+      if (!frame) return;
+      state.last = performance.now();
+      state.report(`${state.label} · 已讀取 ${Number(frame[1]) + 1} 個影格（${Math.max(0, Number(frame[2])).toFixed(1)}${state.duration > 0 ? ` / ${state.duration.toFixed(1)}` : ''} 秒）`);
+    });
     const response = await fetch('/engine/ffmpeg-core.wasm.bin', { signal });
     if (!response.ok) throw new Error('無法載入轉檔工具。請確認網路連線後再試。');
     const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
@@ -23,6 +32,10 @@ async function getEngine(signal, report) {
   })().catch(e => { stopEngine(); throw e; });
   return loadPromise;
 }
+async function runEncoding(f, args, report, label, duration) {
+  activeProgress = { report, label, duration, last: -Infinity };
+  try { return await f.exec(args); } finally { activeProgress = null; }
+}
 function check(signal) { if (signal.aborted) throw new DOMException('處理已停止', 'AbortError'); }
 async function isAnimated(file) {
   if (/\.gif$/i.test(file.name)) return true;
@@ -31,19 +44,20 @@ async function isAnimated(file) {
   // Extended WebP VP8X animation flag. Unlike a text search this cannot match image payload.
   return bytes.length >= 21 && String.fromCharCode(...bytes.slice(12, 16)) === 'VP8X' && Boolean(bytes[20] & 2);
 }
-async function canvasCompress(file, type, target, signal, report) {
+async function canvasCompress(file, type, target, signal, report, quality = .8) {
   const image = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
   canvas.width = image.width; canvas.height = image.height;
   if (canvas.width * canvas.height > 40000000) { image.close(); throw new Error('圖片超過 4,000 萬像素，請改用較小的檔案。'); }
   const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0); image.close();
   try {
-    const result = await searchQuality(async (quality, attempt) => {
+    const encode = async (quality, attempt) => {
       check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，尺寸 ${canvas.width} × ${canvas.height} px…`);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, `image/${type === 'jpg' ? 'jpeg' : type}`, quality));
       if (!blob || blob.type !== `image/${type === 'jpg' ? 'jpeg' : type}`) throw new Error('此瀏覽器無法輸出這個格式，請改用最新版 Chrome 或 Edge。');
       return { blob, size: blob.size };
-    }, target, .01, .98);
+    };
+    const result = target === null ? await encode(quality, 1) : await searchQuality(encode, target, .01, .98);
     check(signal); return result;
   } finally { canvas.width = canvas.height = 1; }
 }
@@ -72,32 +86,43 @@ async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
     return { args: ['-f', 'concat', '-safe', '0', '-i', 'frames.txt'], count };
   } finally { decoder.close(); }
 }
-export async function processMedia(file, output, target, signal, report) {
+export async function processMedia(file, output, target, signal, report, { level = 'balanced' } = {}) {
   const extension = file.name.split('.').pop().toLowerCase();
   const format = output === 'original' ? (extension === 'jpeg' ? 'jpg' : extension) : output;
   const sameFormat = output === 'original';
+  const automatic = target === null;
+  const quality = { high: .9, balanced: .8, small: .65 }[level] ?? .8;
+  if (automatic && (!sameFormat || !['jpg', 'png', 'webp', 'gif'].includes(format))) throw new Error('不指定大小模式僅支援 JPG、PNG、WebP、GIF 圖片。影片請使用指定大小模式。');
+  const finish = result => {
+    if (sameFormat && file.size <= result.size) result = { blob: file, size: file.size, met: automatic || file.size <= target, unchanged: true };
+    return { ...result, format, ...(automatic ? { unbounded: true, met: true } : {}) };
+  };
   check(signal);
-  if (sameFormat && file.size <= target) return { blob: file, size: file.size, met: true, format, unchanged: true };
+  if (!automatic && sameFormat && file.size <= target) return { blob: file, size: file.size, met: true, format, unchanged: true };
   const animated = await isAnimated(file);
   if (['jpg', 'webp'].includes(format) && !animated && !['mp4', 'mov'].includes(extension)) {
-    return { ...await canvasCompress(file, format, target, signal, report), format };
+    return finish(await canvasCompress(file, format, target, signal, report, quality));
   }
   if (extension === 'gif' && format === 'gif') {
-    const result = await optimizeGifCandidates([file], target, signal, report, { original: true });
-    return { ...result, format, unchanged: result.blob === file };
+    const result = await optimizeGifCandidates([file], automatic ? Infinity : target, signal, report, { original: true });
+    return finish({ ...result, unchanged: result.blob === file });
   }
   const f = await getEngine(signal, report); check(signal);
-  const inputName = `input.${extension}`, outputName = `output.${format}`;
-  const cleanup = [inputName, outputName];
+  const inputName = `/source/input.${extension}`, outputName = `output.${format}`;
+  const cleanup = [outputName]; let mounted = false, inputDirectory = false;
   try {
-    await f.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
+    report(`正在準備讀取檔案（${formatBytes(file.size)}），請稍候…`);
+    await f.createDir('/source'); inputDirectory = true;
+    // Read file ranges through WORKERFS instead of copying the full input into MEMFS.
+    await f.mount('WORKERFS', { blobs: [{ name: `input.${extension}`, data: file }] }, '/source');
+    mounted = true; check(signal);
     let input = ['-i', inputName], frameCount;
     if (extension === 'webp' && animated) {
       const decoded = await decodeAnimatedWebp(file, f, signal, report, cleanup);
       input = decoded.args; frameCount = decoded.count;
     }
     logs = [];
-    if (format === 'mp4' || format === 'webp') {
+    if (format === 'mp4' || format === 'webp' || format === 'gif') {
       // This intentionally fails without output; FFmpeg still prints source stream metadata.
       await f.exec(['-hide_banner', '-i', inputName]);
     }
@@ -111,11 +136,11 @@ export async function processMedia(file, output, target, signal, report) {
       const bases = [];
       // Each palette/dither variant comes from the original video. Stable
       // ordered dithering is often substantially easier for GIF to compress.
-      for (const dither of ['sierra2_4a', 'bayer:bayer_scale=3', 'none']) {
+      for (const [index, dither] of ['sierra2_4a', 'bayer:bayer_scale=3', 'none'].entries()) {
         check(signal); report(`正在準備 GIF 色彩，保留原始尺寸與播放時間…`);
-        const filter = `[0:v]split[a][b];[a]palettegen=max_colors=256:reserve_transparent=1[p];[b][p]paletteuse=dither=${dither}:diff_mode=rectangle[v]`;
-        const code = await f.exec(['-hide_banner', '-y', ...input, '-filter_complex', filter,
-          '-map', '[v]', ...frameLimit, '-fps_mode', 'passthrough', '-loop', '0', outputName]);
+        const filter = `[0:v]showinfo,split[a][b];[a]palettegen=max_colors=256:reserve_transparent=1[p];[b][p]paletteuse=dither=${dither}:diff_mode=rectangle[v]`;
+        const code = await runEncoding(f, ['-hide_banner', '-y', ...input, '-filter_complex', filter,
+          '-map', '[v]', ...frameLimit, '-fps_mode', 'passthrough', '-loop', '0', outputName], report, `正在產生 GIF（${index + 1} / 3）`, duration);
         check(signal);
         if (code !== 0) throw new Error('GIF 編碼失敗，請確認檔案完整或改用較小檔案。');
         const bytes = await f.readFile(outputName); await f.deleteFile(outputName);
@@ -127,14 +152,18 @@ export async function processMedia(file, output, target, signal, report) {
       check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，保留原始尺寸與影格率…`);
       let options;
       if (format === 'png') {
+        if (quality < 0) options = ['-map', '0:v:0', '-frames:v', '1', '-c:v', 'png', '-compression_level', '9', '-pred', 'mixed'];
+        else {
         const colors = Math.max(4, Math.min(256, Math.round(quality)));
         const filter = `[0:v]split[a][b];[a]palettegen=max_colors=${colors}:reserve_transparent=1[p];[b][p]paletteuse=dither=sierra2_4a[v]`;
         options = ['-filter_complex', filter, '-map', '[v]', ...frameLimit, '-fps_mode', 'passthrough', '-frames:v', '1', '-compression_level', '9'];
+        }
       } else if (format === 'webp') {
         // Encode the animation as a whole: libwebp can reuse unchanged areas,
         // select keyframes and blend delta rectangles instead of paying for a
         // full canvas per frame. No scaling, FPS filter or intermediate lossy file.
         options = ['-map', '0:v:0', '-an', '-c:v', 'libwebp_anim',
+          '-vf', 'showinfo',
           '-lossless', quality < 0 ? '1' : '0',
           '-quality', String(quality < 0 ? 100 : Math.round(quality)),
           '-compression_level', '6', '-loop', '0', ...frameLimit,
@@ -145,10 +174,10 @@ export async function processMedia(file, output, target, signal, report) {
         const videoRate = Math.max(1000, Math.floor(budget - audioRate));
         const dimensions = metadata.match(/Video:.*?\b(\d{2,5})x(\d{2,5})\b/);
         const odd = dimensions && (Number(dimensions[1]) % 2 || Number(dimensions[2]) % 2);
-        options = ['-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', String(videoRate), '-maxrate', String(videoRate), '-bufsize', String(videoRate * 2), '-pix_fmt', odd ? 'yuv444p' : 'yuv420p', '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', String(audioRate || 8000), '-movflags', '+faststart'];
+        options = ['-map', '0:v:0', '-map', '0:a:0?', '-vf', 'showinfo', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', String(videoRate), '-maxrate', String(videoRate), '-bufsize', String(videoRate * 2), '-pix_fmt', odd ? 'yuv444p' : 'yuv420p', '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', String(audioRate || 8000), '-movflags', '+faststart'];
       } else throw new Error('不支援此輸出格式。');
       logs = [];
-      const code = await f.exec(['-hide_banner', '-y', ...input, ...options, outputName]);
+      const code = await runEncoding(f, ['-hide_banner', '-y', ...input, ...options, outputName], report, `第 ${attempt} 組壓縮設定`, duration);
       check(signal);
       if (code !== 0) throw new Error('無法完成轉檔。檔案可能損壞、使用不支援的格式，或超出裝置可用記憶體。請改用較小的檔案或最新版 Chrome。');
       const bytes = await f.readFile(outputName);
@@ -159,7 +188,11 @@ export async function processMedia(file, output, target, signal, report) {
     };
     const range = format === 'png' ? [4, 256, 6] : format === 'mp4' ? [.03, .94, 5] : [0, 100, 9];
     let result;
-    if (format === 'webp') {
+    if (automatic) {
+      report(format === 'png' ? '正在最佳化 PNG，保留原始像素與透明度…' : '正在壓縮圖片，保留原始尺寸與動畫時間…');
+      result = await encode(format === 'png' ? -1 : quality * 100, 1);
+      if (format === 'png') result.lossless = true;
+    } else if (format === 'webp') {
       // Graphics can be smaller in true lossless mode than in high-quality lossy
       // mode. Never force them through lossy encoding if lossless already fits.
       report('正在嘗試無損 WebP 編碼，保留原始尺寸與播放時間…');
@@ -176,9 +209,17 @@ export async function processMedia(file, output, target, signal, report) {
       }
     } else result = await searchQuality(encode, target, ...range);
     // Preserve an already smaller original instead of presenting a larger recompression as success.
-    if (sameFormat && file.size < result.size) result = { blob: file, size: file.size, met: file.size <= target, unchanged: true };
-    return { ...result, format };
+    return finish(result);
+  } catch (error) {
+    if (!signal.aborted && /memory|out of bounds|allocation|RuntimeError|Aborted/i.test(String(error?.message || error))) {
+      stopEngine();
+      throw new Error('瀏覽器可用記憶體不足，這個檔案尚未完成處理。請關閉其他分頁，或改用較短、較低解析度的影片再試。');
+    }
+    throw error;
   } finally {
+    activeProgress = null;
     for (const name of cleanup) { try { if (f.loaded) await f.deleteFile(name); } catch {} }
+    try { if (mounted && f.loaded) await f.unmount('/source'); } catch {}
+    try { if (inputDirectory && f.loaded) await f.deleteDir('/source'); } catch {}
   }
 }
