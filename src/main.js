@@ -187,7 +187,6 @@ render();
 
 if (location.hash === '#svg') setMode('svg');
 
-$('.header-help').addEventListener('click', () => { $('#help-details').open = true; });
 
 $('#download-zip').onclick = async () => {
   if (busy) return;

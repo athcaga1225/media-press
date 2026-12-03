@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#315fe9"><meta name="description" content="壓縮 JPG、PNG、WebP、GIF、MP4，或將 MP4、MOV 轉為 WebP、GIF。另支援 SVG 檔案或網址轉 PNG。自訂目標檔案大小，保留尺寸與影格率。"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>小一點 — 圖片與影片壓縮工具</title></head>
 <body>
-<header><a href="/" class="brand" aria-label="小一點首頁"><span class="brand-icon"><i data-lucide="minimize-2"></i></span><b>小一點<span>PRESS</span></b></a><a href="#how" class="header-help">使用說明 <i data-lucide="circle-help"></i></a><span class="private"><i data-lucide="shield-check"></i> 檔案在瀏覽器中處理</span></header>
+<header><a href="/" class="brand" aria-label="小一點首頁"><span class="brand-icon"><i data-lucide="minimize-2"></i></span><b>小一點<span>PRESS</span></b></a><span class="private"><i data-lucide="shield-check"></i> 檔案在瀏覽器中處理</span></header>
 <main>
 <div class="intro"><h1>圖片壓縮<br><span>與格式轉換</span></h1><div class="intro-aside"><p>設定目標大小，壓縮圖片與影片。<br>也支援影片轉動畫、SVG 轉 PNG。</p><div class="supported" aria-label="支援的壓縮格式"><span>JPG</span><span>PNG</span><span>WebP</span><span>GIF</span><span>MP4</span></div></div></div>
 <div class="workspace"><div class="tool-tabs" role="tablist" aria-label="處理模式"><button id="compress-tab" role="tab" aria-selected="true" class="tool-tab active" data-mode="compress"><i data-lucide="minimize-2"></i> 壓縮檔案</button><button id="convert-tab" role="tab" aria-selected="false" class="tool-tab" data-mode="convert"><i data-lucide="repeat-2"></i> 影片轉 WebP / GIF</button><button id="svg-tab" role="tab" aria-selected="false" tabindex="-1" class="tool-tab" data-mode="svg"><i data-lucide="image"></i> SVG 轉 PNG</button></div>
@@ -41,10 +41,6 @@
   </div>
 </form>
 </aside></div></div>
-<section id="how" class="guide" aria-label="使用說明"><details id="help-details"><summary>常見問題<i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="help-questions">
-<details><summary>無法壓到目標大小時，會怎麼處理？<i data-lucide="chevron-down" aria-hidden="true"></i></summary><p>會保留原始尺寸、影格率與完整片長，透過調整畫質嘗試達標。若仍超過目標，會標示「未達標」，並提供本次最小的處理結果下載。SVG 轉 PNG 則依指定尺寸輸出，不套用檔案大小限制。</p></details>
-<details><summary>檔案大小與數量有哪些限制？<i data-lucide="chevron-down" aria-hidden="true"></i></summary><p>影片單檔上限 500 MB；圖片 100 MB；SVG 5 MB。不限制加入數量，檔案會逐一處理。較長或高解析度的影片需要更多記憶體，建議使用電腦版 Chrome 或 Edge。重新整理或關閉頁面前，請先下載處理結果。</p></details>
-<details><summary>SVG 網址無法讀取時怎麼辦？<i data-lucide="chevron-down" aria-hidden="true"></i></summary><p>請使用公開的 HTTPS SVG 連結。若來源網站不允許跨站讀取，請先下載 SVG，再選擇檔案轉檔。外部圖片請先嵌入 SVG，自訂字型請先轉為路徑。暫不支援含內嵌 HTML 的 SVG。</p></details>
-</div></details></section>
+
 </main><footer><a class="footer-brand" href="/">小一點<span>圖片壓縮與轉檔</span></a><span>本機處理，無需上傳檔案。 · <a href="/engine/NOTICE.txt" target="_blank" rel="noopener">開源授權</a></span></footer>
 <script type="module" src="/src/main.js"></script></body></html>

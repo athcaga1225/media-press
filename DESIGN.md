@@ -21,7 +21,7 @@ Empty, queued, engine loading, encoding, met/unmet target, failure, cancellation
 ## Compression sidebar
 Use ordinary bounded numeric fields and a separate unit selector. Presets sit below the target. In compression mode a two-option radio group selects a byte cap or image compression without a cap; preserve image files when switching. Quality levels apply to JPG / WebP; PNG / GIF use lossless optimization. Existing videos block unbounded mode with a clear inline recovery hint.
 
-The preservation statement uses an informational check icon; it is fixed, not an editable checkbox. The primary button names the missing action when empty and changes to compression / conversion when files exist. Processing details and three help questions stay collapsed. The queue scrolls within a bounded height; desktop rows place thumbnail, file information and actions side by side. Mobile rows put actions below file information. Preserve established typography and blue action color.
+The preservation statement uses an informational check icon; it is fixed, not an editable checkbox. The primary button names the missing action when empty and changes to compression / conversion when files exist. Processing details stay collapsed in the sidebar. There is no FAQ section or header help link. The queue scrolls within a bounded height; desktop rows place thumbnail, file information and actions side by side. Mobile rows put actions below file information. Preserve established typography and blue action color.
 
 Switching compression methods must not change the panel or page height: both field groups share one grid cell and the inactive group reserves intrinsic space while remaining invisible and disabled. Inputs align at 54px. Preserve values on switches; do not reserve this space in video conversion or SVG mode.
 
@@ -29,3 +29,5 @@ Batch download appears below the scrollable queue once results exist, with the a
 
 ## Fixed desktop frame
 At widths above 720px the workbench height is clamp(560px, 100dvh - 300px, 660px), unchanged across file count, modes, processing, preview and ZIP states. Grid rows use minmax(0, 1fr). The file list absorbs available space and scrolls internally; ZIP and status remain outside it, with bounded status text. The right sidebar scrolls independently when explanations expand. The SVG source area can scroll when its URL form needs more room. Mobile retains natural document flow. Waiting rows omit a redundant waiting status to keep the list compact.
+
+The page uses a minimum viewport-height column: the footer sits at the viewport bottom when content is short and follows content when long. It never overlays the workbench.

@@ -130,19 +130,6 @@
  .workspace .svg-url-form input{flex-basis:100%}
 }
 
-/* Help stays secondary to the working surface. */
-.guide{display:block;margin:24px 0 0;padding:0;max-width:840px}
-.guide details{margin:0}
-.guide summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:var(--muted);font-size:14px;line-height:1.7}
-.guide summary::-webkit-details-marker{display:none}
-.guide summary svg{width:16px;height:16px;flex-shrink:0;transition:transform .15s}
-.guide details[open]>summary svg{transform:rotate(180deg)}
-.guide #help-details>summary{display:inline-flex;padding:12px 0}
-.guide .help-questions{margin:8px 0 0;border-top:1px solid #dce3ee}
-.guide .help-questions details{border-bottom:1px solid #dce3ee;padding:0}
-.guide .help-questions summary{padding:16px 0;color:var(--ink)}
-.guide .help-questions p{font-size:14px;line-height:1.9;color:var(--muted);max-width:65ch;margin:0;padding:0 0 18px}
-
 .batch-download{padding-top:16px;border-top:1px solid #e3e8f1;margin-top:12px}
 #download-zip{width:auto;min-height:44px;border:1px solid #bdccf8;background:#edf2ff;color:#244ebf;font-size:14px;border-radius:8px;padding:10px 12px}
 #download-zip:hover:enabled{background:#dfe8ff}
@@ -183,7 +170,6 @@
  .batch-download{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-top:10px;padding-top:10px}
  #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
  #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
- .guide{margin-top:14px}
  footer{padding:18px 0 22px}
 }
 @media(min-width:721px) and (max-width:900px){
@@ -195,3 +181,10 @@
 @media(min-width:721px){
  .workspace.svg-mode .dropzone{align-self:flex-start}
 }
+
+/* Footer rests at the viewport bottom on short pages, after content on long pages. */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header,footer{flex:0 0 auto}
+header .private{margin-left:auto}
+main{flex:1 0 auto;margin-top:0;margin-bottom:0}
+footer{margin-top:24px;margin-bottom:0}
