@@ -79,10 +79,7 @@
 .settings .process-group .cancel{font-size:13px;padding:8px;margin:5px auto 0}
 .settings .processing-help{margin-top:14px}
 .settings .settings-details{margin:0}
-.settings .settings-details>summary{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.8;list-style:none;color:var(--muted);margin:0;padding:4px 0;cursor:pointer}
-.settings .settings-details>summary::-webkit-details-marker{display:none}
-.settings .settings-details>summary svg{width:14px;height:14px;transition:transform .15s}
-.settings .settings-details[open]>summary svg{transform:rotate(180deg)}
+.settings .settings-details>h3{font-size:12px;font-weight:400;line-height:1.8;color:var(--muted);margin:0;padding:4px 0}
 .settings .settings-explanation{border-top:1px solid #edf0f5;padding-top:12px;margin-top:8px;display:flex;flex-direction:column;gap:10px}
 .settings .notice{display:flex;gap:8px;margin:0;padding:0;align-items:flex-start}
 .settings .notice>svg{width:15px;height:15px;color:var(--muted);margin-top:3px;display:block}
