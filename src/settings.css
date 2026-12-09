@@ -251,3 +251,28 @@ html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);o
  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:132px}
  .workspace .dropzone .format-hint span{text-align:left}
 }
+
+/* A fixed upload frame and a shared action baseline across processing modes. */
+.intro h1,.intro h1 span{letter-spacing:1px}
+.workspace .settings-controls{display:flex;flex-direction:column;min-height:360px}
+.workspace .settings-controls>.settings-summary{margin-top:auto;padding-top:20px}
+@media(min-width:721px){
+ .workspace .workspace-body{max-height:none;overflow:visible}
+ .workspace .dropzone,.workspace.svg-mode .dropzone{height:150px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:14px 18px}
+ .workspace .upload-icon{margin:0 0 12px;width:28px;height:28px}
+ .workspace .dropzone h2{font-size:20px;line-height:1.5;text-align:center}
+ .workspace .dropzone .format-hint{margin:12px 0 0;text-align:center}
+ .workspace .dropzone .format-hint span{display:inline;margin-left:12px;padding-left:12px;border-left:1px solid #c5cdda;text-align:center}
+ .workspace>.tool-tabs{gap:24px}
+}
+.psd-mode>.work-area,.psd-mode>.work-sidebar{display:none}
+.psd-panel{grid-column:1/-1;grid-row:2;min-height:0;overflow:auto;padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.psd-intro>svg{width:32px;height:32px;color:var(--blue);margin-bottom:20px}
+.psd-panel h2{font-size:24px;line-height:1.5;margin:0 0 12px}
+.psd-status{display:inline-block;background:#edf0f5;color:#586578;font-size:12px;padding:4px 10px;border-radius:4px}
+.psd-intro p{font-size:14px;line-height:1.9;color:var(--muted);max-width:36em;margin:20px 0 0}
+.psd-requirements h3{font-size:14px;font-weight:600;margin:0 0 12px}
+.psd-requirements dt{font-size:14px}
+.psd-requirements dd{font-size:13px;line-height:1.8}
+@media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}.psd-panel{gap:32px;padding:28px}}
+@media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.psd-panel{grid-template-columns:1fr;gap:32px;padding:24px}.workspace .settings-controls{min-height:360px}}

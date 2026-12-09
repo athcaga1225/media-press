@@ -4,13 +4,13 @@
 <header><a href="%BASE_URL%" class="brand" aria-label="小一點首頁"><span class="brand-icon"><i data-lucide="minimize-2"></i></span><b>小一點<span>PRESS</span></b></a><span class="private"><i data-lucide="shield-check"></i> 檔案在瀏覽器中處理</span></header>
 <main>
 <div class="intro"><h1>圖片壓縮<br><span>與格式轉換</span></h1><div class="intro-aside"><p>設定目標大小，壓縮圖片與影片。<br>也支援影片轉動畫、SVG 轉 PNG。</p><div class="supported" aria-label="支援的壓縮格式"><span>JPG</span><span>PNG</span><span>WebP</span><span>GIF</span><span>MP4</span></div></div></div>
-<div class="workspace"><div class="tool-tabs" role="tablist" aria-label="處理模式"><button id="compress-tab" role="tab" aria-selected="true" class="tool-tab active" data-mode="compress"><i data-lucide="minimize-2"></i> 壓縮檔案</button><button id="convert-tab" role="tab" aria-selected="false" class="tool-tab" data-mode="convert"><i data-lucide="repeat-2"></i> 影片轉 WebP / GIF</button><button id="svg-tab" role="tab" aria-selected="false" tabindex="-1" class="tool-tab" data-mode="svg"><i data-lucide="image"></i> SVG 轉 PNG</button></div>
+<div class="workspace"><div class="tool-tabs" role="tablist" aria-label="處理模式"><button id="compress-tab" role="tab" aria-selected="true" class="tool-tab active" data-mode="compress"><i data-lucide="minimize-2"></i> 壓縮檔案</button><button id="convert-tab" role="tab" aria-selected="false" class="tool-tab" data-mode="convert"><i data-lucide="repeat-2"></i> 影片轉 WebP / GIF</button><button id="svg-tab" role="tab" aria-selected="false" tabindex="-1" class="tool-tab" data-mode="svg"><i data-lucide="image"></i> SVG 轉 PNG</button><button id="psd-tab" role="tab" aria-selected="false" tabindex="-1" class="tool-tab" data-mode="psd"><i data-lucide="layers"></i> PSD / PSB</button></div>
 <section class="work-area" aria-label="檔案工作區"><div class="workspace-body"><div id="dropzone" class="dropzone"><div class="upload-icon"><i data-lucide="upload"></i></div><h2><span id="upload-prompt">拖曳檔案至此，或</span><button id="choose" type="button">點擊選擇</button></h2><input id="file-input" type="file" multiple hidden accept=".jpg,.jpeg,.png,.webp,.gif,.mp4"><p id="accepted" class="format-hint">JPG · PNG · WebP · GIF · MP4 <span>影片 500 MB／圖片 100 MB</span></p><p id="file-feedback" class="file-feedback" role="status" hidden></p></div>
 <form id="svg-url-form" class="svg-url-form" hidden><label for="svg-url">或使用 SVG 網址</label><div><input id="svg-url" type="url" placeholder="https://example.com/image.svg" aria-describedby="svg-url-hint" required><button id="load-svg-url" class="button" type="submit">讀取 SVG</button></div><p id="svg-url-hint">請貼上公開的 HTTPS SVG 連結，也可使用 GitHub 檔案頁網址。</p></form></div><div class="privacy-note"><i data-lucide="lock-keyhole"></i><span>檔案僅在瀏覽器中處理，不會上傳至本站伺服器。</span></div>
 <div class="queue-section"><div class="queue-heading"><h2>檔案清單 <span id="count">0</span></h2><button id="clear" class="text-button" disabled>清除清單</button></div><div id="queue" class="queue"><div class="empty"><i data-lucide="image"></i><p>尚未加入檔案<span>選擇檔案後，即可設定大小並開始壓縮。</span></p></div></div>
 <div id="batch-download" class="batch-download" hidden><button id="download-zip" type="button" class="button">全部下載 ZIP</button><p id="zip-status" role="status" aria-live="polite"></p></div></div><p id="message" role="status" aria-live="polite"></p>
 </section><div class="work-sidebar"><aside class="settings" aria-label="輸出設定">
-<form id="settings-form">
+<form id="settings-form"><div class="settings-controls">
   <div class="constraints-group" hidden><div id="output-field" hidden><label for="output" class="field-label">輸出格式</label><select id="output" class="full-select"><option value="original">保留原始格式</option><option value="webp">WebP 動畫</option><option value="gif">GIF 動畫</option></select><p id="output-note" class="field-note">動畫輸出不含音訊。</p></div></div>
 
   <fieldset id="compression-method"><legend>壓縮方式</legend><div class="compression-options"><label><input type="radio" name="compression-method" value="target" checked><span>指定大小</span></label><label><input type="radio" name="compression-method" value="auto"><span>不指定大小</span></label></div></fieldset>
@@ -33,14 +33,14 @@
     <div class="preserve"><i data-lucide="square-check" aria-hidden="true"></i><span>保留原始尺寸、影格率與完整片長</span></div>
     <p id="svg-summary" hidden>PNG 無損編碼，依指定尺寸輸出</p>
   </div>
-  <div class="process-group"><p id="ready-hint" class="ready-hint" hidden>請先加入檔案</p><button id="start" type="submit" class="button primary start" aria-describedby="ready-hint" disabled><i data-lucide="minimize-2" aria-hidden="true"></i><span>請先加入檔案</span></button><button id="cancel" type="button" class="text-button cancel" hidden>停止處理</button></div>
+  </div><div class="process-group"><p id="ready-hint" class="ready-hint" hidden>請先加入檔案</p><button id="start" type="submit" class="button primary start" aria-describedby="ready-hint" disabled><i data-lucide="minimize-2" aria-hidden="true"></i><span>請先加入檔案</span></button><button id="cancel" type="button" class="text-button cancel" hidden>停止處理</button></div>
   <div class="processing-help">
     <details class="settings-details"><summary>處理說明<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
       <div class="settings-explanation"><div class="notice"><i data-lucide="info" aria-hidden="true"></i><p>無法符合目標大小時<span>會標示「未達標」，並提供本次最小的處理結果下載。</span></p></div><p class="engine-note">首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。</p><p id="target-help" class="unit-note">輸出以不超過目標大小為原則。1 KB = 1,000 bytes。</p></div>
     </details>
   </div>
 </form>
-</aside></div></div>
+</aside></div><section id="psd-panel" class="psd-panel" aria-labelledby="psd-title" hidden><div class="psd-intro"><i data-lucide="layers" aria-hidden="true"></i><h2 id="psd-title">PSD／PSB 縮小</h2><span class="psd-status">尚未開放</span><p>為大型 Photoshop 文件規劃的獨立工具。保留可編輯內容的縮小功能仍在評估，目前無法加入檔案或輸出 PSD／PSB。</p></div><div class="psd-requirements"><h3>處理需求</h3><dl><div><dt>調整尺寸與解析度</dt><dd>縮小實際像素尺寸，以減少開啟文件所需的記憶體。</dd></div><div><dt>保留可編輯內容</dt><dd>圖層、文字與智慧型物件的相容性，需在提供下載前完成驗證。</dd></div><div><dt>大型檔案、本機處理</dt><dd>十多 GB 文件需另建本機處理流程；此頁目前尚未支援。</dd></div></dl></div></section></div>
 
 </main><footer><a class="footer-brand" href="%BASE_URL%">小一點<span>圖片壓縮與轉檔</span></a><span>本機處理，無需上傳檔案。 · <a href="%BASE_URL%engine/NOTICE.txt" target="_blank" rel="noopener">開源授權</a></span></footer>
 <script type="module" src="/src/main.js"></script></body></html>

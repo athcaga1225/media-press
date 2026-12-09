@@ -1,12 +1,12 @@
 import './style.css';
 import './settings.css';
-import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck } from 'lucide';
+import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers } from 'lucide';
 import { processMedia, stopEngine } from './engine.js';
 import { formatBytes, targetBytes } from './search.js';
 import { convertSvg, loadSvgUrl } from './svg.js';
 import { resultFilename, createResultZip } from './archive.js';
 import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
-const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck };
+const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
 const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
@@ -56,9 +56,12 @@ function release(item) { URL.revokeObjectURL(item.url); if (item.resultUrl) URL.
 function setMode(next) {
   if (busy || next === mode) return;
   mode = next; fileFeedback('');
+  $('.workspace').classList.toggle('psd-mode', mode === 'psd');
+  $('#psd-panel').hidden = mode !== 'psd';
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳 SVG 至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
   files.forEach(release); files = [];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
+  if (mode === 'psd') return;
   const select = $('#output'); select.value = mode === 'compress' ? 'original' : 'webp';
   select.querySelector('[value="original"]').hidden = mode === 'convert';
   select.disabled = mode === 'compress';
@@ -173,8 +176,8 @@ $('#settings-form').onsubmit = async e => {
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
 $('.tool-tabs').addEventListener('keydown', e => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || busy) return;
-  e.preventDefault(); const modes = ['compress', 'convert', 'svg'];
-  const next = e.key === 'Home' ? modes[0] : e.key === 'End' ? modes.at(-1) : modes[(modes.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : 2)) % modes.length];
+  e.preventDefault(); const modes = ['compress', 'convert', 'svg', 'psd'];
+  const next = e.key === 'Home' ? modes[0] : e.key === 'End' ? modes.at(-1) : modes[(modes.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length];
   setMode(next); document.getElementById(next + '-tab').focus();
 });
 $('#svg-url-form').onsubmit = async e => {

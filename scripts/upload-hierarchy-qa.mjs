@@ -14,14 +14,21 @@ try{
   await page.locator('.workspace').screenshot({path:'.playwright/hierarchy-'+mode+'.png'});
  }
  for(const width of [1340,1000,800]){
-  await page.setViewportSize({width,height:700});let baseline;
+  await page.setViewportSize({width,height:700});let baseline,actionY;
   for(const mode of ['compress','convert','svg']){
    await page.locator('#'+mode+'-tab').click();
    const geometry=await page.locator('#dropzone').evaluate(n=>{const s=getComputedStyle(n);return [n.getBoundingClientRect().height,s.display,s.gridTemplateColumns.split(' ')[0],s.borderRadius,s.padding];});
-   assert.equal(geometry[0],width>1100?104:132);if(baseline)assert.deepEqual(geometry,baseline);baseline=geometry;
+   assert.equal(geometry[0],150);if(baseline)assert.deepEqual(geometry,baseline);baseline=geometry;
+   const y=(await page.locator('#start').boundingBox()).y;if(actionY!==undefined)assert.equal(y,actionY,'primary action must align across modes');actionY=y;
+   assert.equal(await page.locator('#dropzone h2').evaluate(n=>getComputedStyle(n).textAlign),'center');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight),700);
   }
  }
+ assert.equal(await page.locator('.intro h1').evaluate(n=>getComputedStyle(n).letterSpacing),'1px');
+ await page.locator('#psd-tab').click();await page.locator('#psd-panel').waitFor({state:'visible'});assert.equal(await page.locator('#psd-panel input').count(),0);assert.equal(await page.locator('#start').isVisible(),false);
+ await page.keyboard.press('Home');assert.equal(await page.locator('#compress-tab').getAttribute('aria-selected'),'true');
+ await page.keyboard.press('End');assert.equal(await page.locator('#psd-tab').getAttribute('aria-selected'),'true');
+ await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#compress-tab').getAttribute('aria-selected'),'true');
  await page.locator('#svg-tab').click();await page.keyboard.press('Meta');await page.keyboard.up('Meta');assert.equal(await page.locator('#svg-tab').evaluate(n=>getComputedStyle(n).outlineStyle),'none');
  await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('keyboard-navigation')),true);
  await page.keyboard.press('Meta');await page.keyboard.up('Meta');assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('keyboard-navigation')),false);
