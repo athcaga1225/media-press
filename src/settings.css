@@ -293,21 +293,27 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 @media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}.psd-panel{gap:32px;padding:28px}}
 @media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.psd-panel{grid-template-columns:1fr;gap:32px;padding:24px}.workspace .settings-controls{min-height:280px}}
 
-/* Always-visible help: compact vertical rhythm, with an accessible page-flow fallback. */
+/* Keep desktop viewport fixed; compact always-visible help without clipping content. */
 .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
 @media(min-width:721px){
- html{height:auto;min-height:100%;overflow-y:auto}
- body{height:auto;min-height:100dvh;overflow:visible}
- main{min-height:0;flex:1 0 auto}
- .workspace{grid-template-rows:56px minmax(min-content,1fr);min-height:0;flex:1 0 auto}
- .work-sidebar{overflow:visible}
- .workspace>.work-area{min-height:0;overflow:hidden}
- .workspace .queue-section{flex:1 1 0;min-height:128px}
- .workspace .queue{max-height:clamp(60px,calc(100dvh - 510px),480px)}
- .workspace.svg-mode .queue{max-height:clamp(60px,calc(100dvh - 610px),380px)}
  .workspace .settings{padding-block:16px}
- .workspace .settings-controls{height:280px;min-height:280px}
+ .workspace .settings-controls{height:260px;min-height:260px}
+ .workspace .settings-controls>.settings-summary{padding-top:8px;margin-bottom:10px}
+ .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:8px}
+ .workspace .settings .compression-options span{padding-block:6px}
+ .workspace .settings .target-controls{gap:6px}
+ .workspace .settings .presets button{height:36px}
+ .workspace .settings .processing-help{margin-top:8px}
+ .workspace .settings .settings-explanation{gap:4px;margin-top:4px;padding-top:6px}
+ .workspace .settings .settings-explanation .notice p>span{display:inline;margin-left:0}
+ .workspace .settings .settings-explanation .notice p>span::before{content:"，"}
+ .workspace .settings .settings-explanation .notice{gap:6px}
+ .workspace .settings .settings-explanation .notice>svg{display:none}
+ .workspace .work-sidebar{overflow-y:auto;overscroll-behavior:contain}
 }
 @media(min-width:721px) and (max-height:740px){
- .workspace{grid-template-rows:48px minmax(min-content,1fr)}
+ .workspace .settings{padding-block:10px}
+ .workspace .settings-controls{height:250px;min-height:250px}
+ .workspace .settings .process-group .start{height:46px;min-height:46px}
+ .workspace .settings .settings-explanation{gap:3px;padding-top:4px;margin-top:3px}
 }
