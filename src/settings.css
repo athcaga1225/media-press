@@ -254,7 +254,7 @@ html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);o
 
 /* A fixed upload frame and a shared action baseline across processing modes. */
 .intro h1,.intro h1 span{letter-spacing:1px}
-.workspace .dropzone h2,.workspace .dropzone h2 #choose{letter-spacing:1.2px}
+.workspace .dropzone h2,.workspace .dropzone h2 #choose{letter-spacing:1px}
 .workspace .settings .start.is-empty:disabled{background:#747d8b;color:#fff}
 .workspace .settings #output[hidden]{display:none!important}
 html.keyboard-navigation .compression-options input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
