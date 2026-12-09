@@ -213,5 +213,11 @@ $('#download-zip').onclick = async () => {
 
 // Selects can match :focus-visible even after a mouse click. Track Tab navigation
 // so pointer users do not get duplicate rings on a field and its unit selector.
-document.addEventListener('keydown', event => { if (event.key === 'Tab') document.documentElement.classList.add('keyboard-navigation'); }, true);
+document.addEventListener('keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    document.documentElement.classList.remove('keyboard-navigation');
+  } else if (['Tab','ArrowLeft','ArrowRight','Home','End'].includes(event.key)) {
+    document.documentElement.classList.add('keyboard-navigation');
+  }
+}, true);
 document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-navigation'), true);
