@@ -239,6 +239,7 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
  .workspace .dropzone .format-hint{grid-column:2;margin:0;text-align:left}
  .workspace.svg-mode .svg-url-form input,.workspace.svg-mode .svg-url-form button{min-height:44px;height:44px;font-size:14px}
  .workspace.svg-mode .svg-url-form input{min-width:0}
+ .workspace.svg-mode .svg-url-form #load-svg-url{flex:0 0 120px;width:120px;padding-inline:20px}
 }
 
 /* Shared label hierarchy, including the legacy ID-scoped video label. */
