@@ -70,7 +70,7 @@
 .settings .preserve>svg{width:18px;height:18px;color:var(--blue);flex-shrink:0;margin:2px 0 0}
 .settings #svg-summary{font-size:12px;color:var(--muted);margin:0;line-height:1.8}
 .settings #svg-summary p{font:inherit;color:inherit;margin:0}
-.settings #svg-summary p+p{margin-top:8px}
+.settings #svg-summary p+p{margin-top:0}
 .settings .process-group{display:flex;flex-direction:column;gap:0;padding:0;align-self:stretch;min-width:0}
 .settings .process-group .start{width:100%;max-width:none;min-height:52px;height:52px;font-size:16px;border-radius:10px;margin:0;padding:12px}
 .settings .start:disabled{background:#b4c0f1;color:#24365d;opacity:1;box-shadow:none}
