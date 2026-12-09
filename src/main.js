@@ -64,6 +64,11 @@ function setMode(next) {
   files.forEach(release); files = [];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
   if (mode === 'psd') return;
+  if (mode === 'compress' || mode === 'convert') {
+    $('#unit').value = '1000';
+    $('#target').value = mode === 'compress' ? '150' : '400';
+    updatePresets();
+  }
   const select = $('#output'); select.value = mode === 'compress' ? 'original' : 'webp';
   select.querySelector('[value="original"]').hidden = mode === 'convert';
   select.disabled = mode === 'compress';
