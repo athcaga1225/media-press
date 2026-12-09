@@ -11,7 +11,7 @@
 <div id="batch-download" class="batch-download" hidden><button id="download-zip" type="button" class="button">全部下載 ZIP</button><p id="zip-status" role="status" aria-live="polite"></p></div></div><p id="message" role="status" aria-live="polite"></p>
 </section><div class="work-sidebar"><aside class="settings" aria-label="輸出設定">
 <form id="settings-form"><div class="settings-controls">
-  <div class="constraints-group" hidden><div id="output-field" hidden><div id="output-label" class="field-label">輸出格式</div><select id="output" class="full-select" hidden aria-label="輸出格式"><option value="original">保留原始格式</option><option value="webp">WebP 動畫</option><option value="gif">GIF 動畫</option></select><div class="compression-options" role="group" aria-labelledby="output-label"><label><input type="radio" name="video-output" value="webp" checked><span>WebP</span></label><label><input type="radio" name="video-output" value="gif"><span>GIF</span></label></div><p id="output-note" class="field-note">動畫輸出不含音訊。</p></div></div>
+  <div class="constraints-group" hidden><div id="output-field" hidden><div id="output-label" class="field-label">輸出格式</div><select id="output" class="full-select" hidden aria-label="輸出格式"><option value="original">保留原始格式</option><option value="webp">WebP 動畫</option><option value="gif">GIF 動畫</option></select><div class="compression-options" role="group" aria-labelledby="output-label"><label><input type="radio" name="video-output" value="webp" checked><span>WebP</span></label><label><input type="radio" name="video-output" value="gif"><span>GIF</span></label></div></div></div>
 
   <fieldset id="compression-method"><legend>壓縮方式</legend><div class="compression-options"><label><input type="radio" name="compression-method" value="target" checked><span>指定大小</span></label><label><input type="radio" name="compression-method" value="auto"><span>不指定大小</span></label></div></fieldset>
   <div id="compression-fields" class="compression-fields">
@@ -27,7 +27,7 @@
   <div id="svg-settings" class="target-group svg-settings" hidden>
     <div class="svg-dimension"><label for="svg-width" class="field-label">輸出寬度 <span>等比例</span></label><div class="svg-width-row"><input id="svg-width" type="number" min="1" max="16384" step="1" placeholder="原始尺寸" inputmode="numeric"><span>px</span></div></div>
     <div class="svg-output-options"><div><label for="svg-scale">倍率</label><select id="svg-scale"><option value="1">1× 不放大</option><option value="2">2×</option><option value="4">4×</option></select></div><div><label for="svg-background">背景</label><select id="svg-background"><option value="transparent">透明</option><option value="white">白色</option></select></div></div>
-    <p class="field-note">寬度留空時使用 SVG 原始尺寸，再依倍率等比例放大。</p>
+    <p class="field-note">留空則使用原始尺寸。</p>
   </div>
   <div class="settings-summary">
     <div class="preserve"><i data-lucide="square-check" aria-hidden="true"></i><span>保留原始尺寸、影格率與完整片長</span></div>
@@ -36,7 +36,7 @@
   </div><div class="process-group"><p id="ready-hint" class="ready-hint" hidden>請先加入檔案</p><button id="start" type="submit" class="button primary start" aria-describedby="ready-hint" disabled><i data-lucide="minimize-2" aria-hidden="true"></i><span>請先加入檔案</span></button><button id="cancel" type="button" class="text-button cancel" hidden>停止處理</button></div>
   <div class="processing-help">
     <details class="settings-details"><summary>處理說明<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
-      <div class="settings-explanation"><div class="notice"><i data-lucide="info" aria-hidden="true"></i><p>無法符合目標大小時<span>會標示「未達標」，並提供本次最小的處理結果下載。</span></p></div><p class="engine-note">首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。</p><p id="target-help" class="unit-note">輸出以不超過目標大小為原則。1 KB = 1,000 bytes。</p></div>
+      <div class="settings-explanation"><p id="output-note" class="field-note">動畫輸出不含音訊。</p><div class="notice"><i data-lucide="info" aria-hidden="true"></i><p>無法符合目標大小時<span>會標示「未達標」，並提供本次最小的處理結果下載。</span></p></div><p class="engine-note">首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。</p><p id="target-help" class="unit-note">輸出以不超過目標大小為原則。1 KB = 1,000 bytes。</p></div>
     </details>
   </div>
 </form>

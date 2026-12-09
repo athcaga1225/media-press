@@ -6,7 +6,7 @@ try{
  await page.goto(process.env.SITE_URL||'http://127.0.0.1:5174');await page.evaluate(()=>document.fonts.ready);
  for(const mode of ['compress','convert','svg']){
   await page.locator('#'+mode+'-tab').click();
-  const selectors=mode==='svg'?['#svg-width','#svg-scale','#svg-background']:mode==='convert'?['#target','#unit','#output']:['#target','#unit'];
+  const selectors=mode==='svg'?['#svg-width','#svg-scale','#svg-background']:mode==='convert'?['#target','#unit']:['#target','#unit'];
   for(const selector of selectors)assert.equal(await page.locator(selector).evaluate(n=>getComputedStyle(n).fontSize),'16px',selector);
  }
  for(const [width,height] of [[1340,894],[1000,700],[800,700]]){

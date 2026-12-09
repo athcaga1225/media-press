@@ -7,8 +7,8 @@ try{
  const label=await style('#compression-method legend');assert.equal(label[0],'14px');
  for(const mode of ['compress','convert','svg']){
   await page.locator('#'+mode+'-tab').click();
-  for(const selector of mode==='svg'?['label[for="svg-width"]','label[for="svg-scale"]','label[for="svg-background"]']:mode==='convert'?['label[for="output"]','label[for="target"]']:['label[for="target"]'])assert.deepEqual(await style(selector),label,selector);
-  for(const selector of mode==='svg'?['.svg-width-row','#svg-scale','#svg-background']:mode==='convert'?['.size-input','#output']:['.size-input']){
+  for(const selector of mode==='svg'?['label[for="svg-width"]','label[for="svg-scale"]','label[for="svg-background"]']:mode==='convert'?['#output-label','label[for="target"]']:['label[for="target"]'])assert.deepEqual(await style(selector),label,selector);
+  for(const selector of mode==='svg'?['.svg-width-row','#svg-scale','#svg-background']:mode==='convert'?['.size-input']:['.size-input']){
    const box=await page.locator(selector).evaluate(n=>{const s=getComputedStyle(n);return [n.getBoundingClientRect().height,s.borderRadius,s.borderTopColor];});assert.deepEqual(box,[54,'10px','rgb(219, 226, 239)'],selector);
   }
   await page.locator('.workspace').screenshot({path:'.playwright/hierarchy-'+mode+'.png'});
@@ -19,7 +19,7 @@ try{
    await page.locator('#'+mode+'-tab').click();
    const geometry=await page.locator('#dropzone').evaluate(n=>{const s=getComputedStyle(n);return [n.getBoundingClientRect().height,s.display,s.gridTemplateColumns.split(' ')[0],s.borderRadius,s.padding];});
    assert.equal(geometry[0],150);if(baseline)assert.deepEqual(geometry,baseline);baseline=geometry;
-   const y=(await page.locator('#start').boundingBox()).y;if(actionY!==undefined)assert.equal(y,actionY,'primary action must align across modes');actionY=y;
+   const y=(await page.locator('#start').boundingBox()).y; const summary=await page.locator('.settings-summary').boundingBox(); assert.ok(summary.y+summary.height<=y,'summary must not overlap CTA');if(actionY!==undefined)assert.equal(y,actionY,'primary action must align across modes');actionY=y;
    assert.equal(await page.locator('#dropzone h2').evaluate(n=>getComputedStyle(n).textAlign),'center');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight),700);
   }

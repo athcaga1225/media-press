@@ -260,6 +260,17 @@ html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);o
 html.keyboard-navigation .compression-options input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
 html:not(.keyboard-navigation) .compression-options input:focus-visible+span{outline:none}
 .workspace .settings-controls{display:flex;flex-direction:column;min-height:280px}
+/* Desktop action baseline is a shared fixed track, not a minimum that grows per mode. */
+@media(min-width:721px){
+ .workspace .settings-controls{height:300px;min-height:300px;flex:none}
+ .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:12px}
+ .workspace .settings .settings-summary{margin-bottom:12px}
+ .workspace .settings .target-controls{gap:8px}
+ .workspace .settings .presets button{height:40px}
+}
+.workspace:not(.convert-mode) .settings #output-note{display:none}
+.workspace .settings .processing-help #output-note{margin:0}
+.workspace .settings #output-field .compression-options span{font-size:14px}
 .workspace .settings-controls>.settings-summary{margin-top:auto;padding-top:12px}
 @media(min-width:721px){
  .workspace .workspace-body{max-height:none;overflow:visible}
