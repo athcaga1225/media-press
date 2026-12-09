@@ -36,6 +36,8 @@ function sync() {
   $('#compression-level').disabled = busy || !unrestricted();
   for (const node of document.querySelectorAll('#svg-width,#svg-scale,#svg-background')) node.disabled = busy || mode !== 'svg';
   $('#output').disabled = busy || mode !== 'convert';
+  document.querySelectorAll('[name="video-output"]').forEach(node => { node.disabled = busy || mode !== 'convert'; node.checked = node.value === $('#output').value; });
+  $('#start').classList.toggle('is-empty', !files.length && !busy && !packing);
   $('#start span').textContent = packing ? '正在打包…' : busy ? '處理中…' : !files.length ? '請先加入檔案' : mode === 'compress' ? '開始壓縮' : mode === 'svg' ? '轉成 PNG' : '開始轉檔';
 }
 function updateCompressionSettings() {
@@ -189,6 +191,7 @@ $('#svg-url-form').onsubmit = async e => {
   } catch (error) { message(controller.signal.aborted ? '已停止讀取網址。' : error.message); }
   finally { busy = false; sync(); }
 };
+document.querySelectorAll('[name="video-output"]').forEach(node => node.addEventListener('change', () => { if (node.checked) { $('#output').value = node.value; $('#output').dispatchEvent(new Event('change', { bubbles: true })); } }));
 $('#output-field').hidden = true;
 updateCompressionSettings();
 render();

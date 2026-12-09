@@ -11,7 +11,7 @@
 <div id="batch-download" class="batch-download" hidden><button id="download-zip" type="button" class="button">全部下載 ZIP</button><p id="zip-status" role="status" aria-live="polite"></p></div></div><p id="message" role="status" aria-live="polite"></p>
 </section><div class="work-sidebar"><aside class="settings" aria-label="輸出設定">
 <form id="settings-form"><div class="settings-controls">
-  <div class="constraints-group" hidden><div id="output-field" hidden><label for="output" class="field-label">輸出格式</label><select id="output" class="full-select"><option value="original">保留原始格式</option><option value="webp">WebP 動畫</option><option value="gif">GIF 動畫</option></select><p id="output-note" class="field-note">動畫輸出不含音訊。</p></div></div>
+  <div class="constraints-group" hidden><div id="output-field" hidden><div id="output-label" class="field-label">輸出格式</div><select id="output" class="full-select" hidden aria-label="輸出格式"><option value="original">保留原始格式</option><option value="webp">WebP 動畫</option><option value="gif">GIF 動畫</option></select><div class="compression-options" role="group" aria-labelledby="output-label"><label><input type="radio" name="video-output" value="webp" checked><span>WebP</span></label><label><input type="radio" name="video-output" value="gif"><span>GIF</span></label></div><p id="output-note" class="field-note">動畫輸出不含音訊。</p></div></div>
 
   <fieldset id="compression-method"><legend>壓縮方式</legend><div class="compression-options"><label><input type="radio" name="compression-method" value="target" checked><span>指定大小</span></label><label><input type="radio" name="compression-method" value="auto"><span>不指定大小</span></label></div></fieldset>
   <div id="compression-fields" class="compression-fields">
