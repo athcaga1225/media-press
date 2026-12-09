@@ -77,14 +77,14 @@
 .settings .start>svg{display:none}
 .settings .ready-hint{font-size:12px;color:var(--muted);line-height:1.8;text-align:center;margin:0 0 8px}
 .settings .process-group .cancel{font-size:13px;padding:8px;margin:5px auto 0}
-.settings .processing-help{margin-top:14px}
+.settings .processing-help{margin-top:10px}
 .settings .settings-details{margin:0}
-.settings .settings-details>h3{font-size:12px;font-weight:400;line-height:1.8;color:var(--muted);margin:0;padding:4px 0}
-.settings .settings-explanation{border-top:1px solid #edf0f5;padding-top:12px;margin-top:8px;display:flex;flex-direction:column;gap:10px}
+.settings .settings-details>h3{font-size:12px;font-weight:400;line-height:1.5;color:var(--muted);margin:0;padding:0}
+.settings .settings-explanation{border-top:1px solid #edf0f5;padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
 .settings .notice{display:flex;gap:8px;margin:0;padding:0;align-items:flex-start}
 .settings .notice>svg{width:15px;height:15px;color:var(--muted);margin-top:3px;display:block}
 .settings .notice p{font-size:12px;color:var(--muted);line-height:1.8;margin:0}
-.settings .notice p>span{display:block;font-size:12px;line-height:1.8;margin-top:3px;max-width:none}
+.settings .notice p>span{display:block;font-size:12px;line-height:1.5;margin-top:0;max-width:none}
 .settings .engine-note,.settings .unit-note{font-size:12px;line-height:1.8;color:var(--muted);margin:0;text-align:left}
 .settings .svg-settings{display:flex;flex-direction:column;gap:16px;border:0;max-width:none}
 .settings .svg-width-row{display:flex;align-items:center;gap:8px;height:48px;border:1px solid #dbe2ef;border-radius:8px;padding:0 12px;background:#fff}
@@ -292,3 +292,22 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .psd-requirements dd{font-size:13px;line-height:1.8}
 @media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}.psd-panel{gap:32px;padding:28px}}
 @media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.psd-panel{grid-template-columns:1fr;gap:32px;padding:24px}.workspace .settings-controls{min-height:280px}}
+
+/* Always-visible help: compact vertical rhythm, with an accessible page-flow fallback. */
+.settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
+@media(min-width:721px){
+ html{height:auto;min-height:100%;overflow-y:auto}
+ body{height:auto;min-height:100dvh;overflow:visible}
+ main{min-height:0;flex:1 0 auto}
+ .workspace{grid-template-rows:56px minmax(min-content,1fr);min-height:0;flex:1 0 auto}
+ .work-sidebar{overflow:visible}
+ .workspace>.work-area{min-height:0;overflow:hidden}
+ .workspace .queue-section{flex:1 1 0;min-height:128px}
+ .workspace .queue{max-height:clamp(60px,calc(100dvh - 510px),480px)}
+ .workspace.svg-mode .queue{max-height:clamp(60px,calc(100dvh - 610px),380px)}
+ .workspace .settings{padding-block:16px}
+ .workspace .settings-controls{height:280px;min-height:280px}
+}
+@media(min-width:721px) and (max-height:740px){
+ .workspace{grid-template-rows:48px minmax(min-content,1fr)}
+}
