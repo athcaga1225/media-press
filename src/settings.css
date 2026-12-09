@@ -68,7 +68,7 @@
 .settings .settings-summary{margin:20px 0 16px;padding:0;border:0}
 .settings .preserve{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:10px;border:0;padding:0;margin:0;color:#445167;font-size:13px;line-height:1.8;max-width:none}
 .settings .preserve>svg{width:18px;height:18px;color:var(--blue);flex-shrink:0;margin:2px 0 0}
-.settings #svg-summary{font-size:12px;color:var(--muted);margin:0;line-height:1.8}
+.settings #svg-summary{font-size:13px;color:#445167;margin:0;line-height:1.8}
 .settings #svg-summary p{font:inherit;color:inherit;margin:0}
 .settings #svg-summary p+p{margin-top:0}
 .settings .process-group{display:flex;flex-direction:column;gap:0;padding:0;align-self:stretch;min-width:0}
