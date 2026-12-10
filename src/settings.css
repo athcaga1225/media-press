@@ -526,3 +526,18 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 @keyframes setting-state-in{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){.workspace .setting-state-in{animation:setting-state-in 160ms ease-out both}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Let the workspace grow to fit the complete settings panel, never scroll inside it. */
+@media(min-width:721px){
+ html{height:auto;min-height:100%;overflow-y:auto;overscroll-behavior:auto}
+ body{height:auto;min-height:100dvh;overflow:visible}
+ main{flex:1 0 auto;min-height:0}
+ .workspace{flex:1 0 auto;min-height:calc(100dvh - 240px);height:auto;grid-template-rows:auto minmax(min-content,1fr)}
+ .workspace .work-sidebar{overflow:visible;min-height:0}
+ .workspace .work-sidebar .settings{flex:none}
+ .workspace .settings .settings-controls{height:auto;min-height:var(--setting-track)}
+ .workspace{--setting-track:260px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow:visible}
+ .workspace .queue{max-height:360px;overflow:auto}
+ .workspace .queue-section{overflow:visible}
+}
