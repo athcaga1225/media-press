@@ -1,5 +1,5 @@
 .psd-document-head{display:flex;align-items:center;gap:12px;min-width:0}
-.psd-document-head>div:last-child{min-width:0;overflow-wrap:anywhere}
+
 .psd-document-head strong{font-size:14px}
 .psd-document-head p{font-size:12px;color:var(--muted);margin:4px 0}
 .psd-file-icon{background:#edf2ff;color:#315fe9;border-radius:6px;width:38px;height:38px;display:grid;place-items:center;font-weight:600;flex-shrink:0}
@@ -13,7 +13,7 @@
 .psd-progress-top strong{flex:none;color:var(--blue);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .psd-progress-time{margin-top:8px;font-variant-numeric:tabular-nums}
 .psd-document-head>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
-.psd-document-head #psd-remove{flex:none;margin-left:auto}
+.psd-row-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}.psd-row-actions #psd-cancel{font-size:12px;color:var(--blue);white-space:nowrap;padding:6px 0}.psd-row-actions #psd-remove{flex:none;margin:0}
 @media(max-width:720px){.psd-progress-time{flex-wrap:wrap}}
 #psd-progress-label,#psd-message,#psd-warnings{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.6}
 #psd-result dl{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;padding-top:12px;border-top:1px solid var(--line)}
@@ -31,3 +31,5 @@
 .workspace .settings .psd-output-summary p:empty{display:none}
 
 #psd-document{padding:15px 0}
+
+@media(max-width:720px){.psd-document-head{flex-wrap:wrap}.psd-row-actions{margin-left:auto}}
