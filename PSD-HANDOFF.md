@@ -65,3 +65,6 @@ public/psd-lab.html：
 
 ### V11.2.1 實測準備
 083be31fd04d3e602f2af11f86b2d00b429c0c3d CI 日誌確認20/20通過，巢狀 PSB fixture 替換與清除亦通過，部署成功。V11.2.1 commit 81139e58fe123dc7a3fd459f62cc5a1ef995a8b7 新增 ZIP/ZIP prediction 合成預覽串流讀取、輸出手動清除、quota/未壓縮參考量及重複素材 ID 安全限制。新增重複縮小 ZIP 輸出回歸測試，CI 尚待結果。正式測試網址 https://athcaga1225.github.io/media-press/psd-lab-v112.html?v=11.2.1 ，確認版本。P0 仍需使用者用真實大型 PSB 執行及 Photoshop 開啟、編輯、重新渲染驗收；合成測試不等同 Adobe 相容性。低硬碟占用尚無真實峰值；quota 非實體磁碟可用容量保證。巢狀 PSB 仍需短暫子輸出。未支援素材保留，不能宣稱全數深度縮小。
+
+### V11.3 效能為 P0（2026-12-10）
+V11.2.1 真實6GB 50%測試使用者回報「速度比上一版慢很多」，截圖 4分43秒、圖層12/323、ZIP通道57/1460、3.3%；進度按通道計非耗時權重，不外推總時間。建議停止該輪。P0 新增處理速度，不可為減少磁碟占用犧牲實用效能。獨立 V11.3 public/psd-lab-v113.html commit 80145c7673bd0238f7ba3d5e417490921eaab6a3：ZIP 輸入合併成1MiB chunks、像素來源1MiB讀取視窗（循序 virtual ZIP composite 保留逐列讀取）、精確50%快速分支、一般比例水平權重預算、減少 event loop yield 次數。保留 directPSB 單一輸出、遞迴素材、取消及手動清除機制。新增測試 e918df6d60afba6e375c566a5ef91ca157fcdc9e，檢查4096次列輸入只需4次壓縮寫入，及多種比例與參考像素比較；容許浮點 rounding 相差1。測試與部署尚未確認，勿宣稱已加速實測。網址 https://athcaga1225.github.io/media-press/psd-lab-v113.html?v=11.3 。V11.2.1、V11.1、正式首頁不變。下一步確認 CI 真實結果，建立計時 benchmark、真實瀏覽器 OPFS 測試與6GB效能驗收；P0仍未結案。
