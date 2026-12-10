@@ -62,7 +62,7 @@ function setMode(next) {
   mode = next; fileFeedback('');
   $('.workspace').classList.toggle('psd-mode', mode === 'psd');
   $('#psd-panel').hidden = mode !== 'psd';
-  $('#upload-prompt').textContent = mode === 'svg' ? '拖曳 SVG 至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
+  $('#upload-prompt').textContent = mode === 'svg' ? '拖曳SVG至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
   files.forEach(release); files = [];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
   if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); return; }
