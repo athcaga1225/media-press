@@ -501,3 +501,8 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
 @keyframes quiet-section-in{from{opacity:.12;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){.quiet-enter{animation:quiet-section-in 450ms cubic-bezier(.2,.65,.3,1) var(--enter-delay,0ms) both}}
 @media(prefers-reduced-motion:reduce){.quiet-enter{animation:none!important}:where(header,main,footer) :is(button,a,summary),.workspace .compression-options label span{transition:none!important;transform:none!important}}
+
+/* Optical alignment of the bilingual brand lockup and mode-specific empty icons. */
+header .brand b{display:flex;align-items:center;line-height:1}
+header .brand b span{display:inline-flex;align-items:center;align-self:center;line-height:1;min-height:16px;transform:translateY(1px)}
+.workspace .empty .empty-ps-mark{display:grid;place-items:center;width:24px;height:24px;border:1.5px solid #a29f99;border-radius:5px;color:#a29f99;font-size:13px;font-weight:600;line-height:1;letter-spacing:-.03em}
