@@ -131,3 +131,16 @@ test('production panel IDs are unique and controller uses existing tab switcher'
  test('production progress remains bounded and nondecreasing on a layered PSB',async()=>{const prod=await import('../src/psd-engine.js'),f=fixture({rle:true,mask:true}),m=await prod.analyze(f),d=disk(),p=[];const r=await prod.directPSB(f,m,{width:4,height:4},d,(_,n)=>p.push(n),150,0,{preserveAssets:true});assert.equal(p.at(-1),100);assert.ok(p.every((n,i)=>n>=0&&n<=100&&(!i||n>=p[i-1]-1e-8)));await r.cleanup()});
 
 test('production PSD queue uses reusable rows and multiple file input',()=>{const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8'),h=read('../index.html'),ui=read('../src/psd-ui.js');assert.match(h,/id="psd-file"[^>]*multiple/);assert.match(h,/id="psd-row-template"/);const parts=[...h.matchAll(/data-part="([^"]+)"/g)].map(m=>m[1]);for(const m of ui.matchAll(/(?:\.n|\bn)\('([^']+)'\)/g))assert.ok(parts.includes(m[1]),m[1]);assert.match(ui,/await run\(i,t,d\)/);assert.match(ui,/stopBatch=true/)});
+
+test('production artboard coordinates scale in PSD and PSB while preserving non-coordinate metadata',async()=>{
+ const prod=await import('../src/psd-engine.js');
+ const id=k=>cat(be(k.length===4?0:k.length),ascii(k)),f64=n=>{let a=new Uint8Array(8);dv(a).setFloat64(0,n);return a},field=(k,t,v)=>cat(id(k),ascii(t),v),obj=(c,fields)=>cat(be(0),id(c),be(fields.length),...fields),desc=(c,fields)=>cat(be(16),obj(c,fields));
+ const coords=[['Top ',-4],['Left',2],['Btom',4],['Rght',10]],rect=obj('classFloatRect',coords.map(([k,v])=>field(k,'doub',f64(v)))),art=desc('artboard',[field('artboardRect','Objc',rect),field('artboardBackgroundType','long',be(1))]),doc=desc('null',[field('Cnt ','long',be(1)),field('origin','Objc',obj('Pnt ',[field('Hrzn','doub',f64(2)),field('Vrtc','doub',f64(-4))]))]);
+ const expected=prod.patchArtboard(art.slice(),.5),expectedDoc=prod.patchArtboard(doc.slice(),.5,true);
+ const pos=(a,k)=>Buffer.from(a).indexOf(Buffer.from(k+'doub'))+8;
+ for(const [k,v] of coords)assert.equal(dv(expected).getFloat64(pos(expected,k)),v*.5);
+ assert.equal(dv(expectedDoc).getFloat64(pos(expectedDoc,'Hrzn')),1);assert.equal(dv(expectedDoc).getFloat64(pos(expectedDoc,'Vrtc')),-2);
+ assert.throws(()=>prod.patchArtboard(art.slice(0,20),.5),/Artboard/);
+ const tag=(k,a,pad)=>cat(ascii('8BIM'+k),be(a.length),a,new Uint8Array((pad-a.length%pad)%pad));
+ for(const psb of [false,true]){const f=fixture({psb,extraTags:[tag('artb',art,2)],globalTags:[tag('artd',doc,4)]}),m=await prod.analyze(f),d=disk(),out=psb?await prod.directPSB(f,m,{width:4,height:4},d,()=>{},72,0,{preserveAssets:true}):await prod.processPSD(f,.5,72),blob=out.result||out.blob,bytes=Buffer.from(await blob.arrayBuffer());assert.ok(bytes.includes(Buffer.from(expected)));assert.ok(bytes.includes(Buffer.from(expectedDoc)));assert.equal((await prod.analyze(blob)).width,4);await out.cleanup?.()}
+});
