@@ -117,7 +117,7 @@ function render() {
     const body = document.createElement('div'); body.className = 'file-details';
     const name = document.createElement('p'); name.className = 'file-name'; name.textContent = item.file.name; name.title = item.file.name;
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = `${formatBytes(item.file.size)} · ${item.file.name.split('.').pop().toUpperCase()}`;
-    const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.status || '等待處理'; status.dataset.id = item.id;
+    const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.processing ? '處理中…' : item.status || '等待處理'; status.dataset.id = item.id;
     if(item.result){
       const r=item.result, reduction=Math.round((1-r.size/item.file.size)*100);
       const compactBytes=n=>{const [v,u]=formatBytes(n).split(' ');return Number.isFinite(+v)?Number(v).toString()+' '+u:formatBytes(n)};
@@ -184,7 +184,7 @@ $('#settings-form').onsubmit = async e => {
       if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
       activeItem=item;item.started=performance.now();item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
-        const report = text => { item.status = text; const node = [...document.querySelectorAll('.file-status')].find(n => n.dataset.id === item.id); if (node) node.textContent = text; };
+        const report = text => { item.status = text; }; // Keep encoder diagnostics internal; show only the stable processing state.
         const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value });
         if (signal.aborted) throw new DOMException('已停止', 'AbortError');
         item.result = result; item.resultUrl = URL.createObjectURL(result.blob);
