@@ -195,7 +195,6 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
 .compression-options input:focus-visible+span{outline-width:2px}
 
 .workspace .dropzone{cursor:pointer}
-.workspace .dropzone:hover:not(.is-busy){background:#f8f7f4;border-color:#c9c9e5}
 .workspace .dropzone.is-busy,.workspace .dropzone .svg-url-form{cursor:default}
 @media(max-width:720px){.intro{padding:24px 0}}
 
@@ -476,14 +475,14 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
 
 
 /* Quiet interaction feedback; no geometry changes or disabled-control motion. */
-:where(header,main,footer) :is(button,a,summary){-webkit-tap-highlight-color:#505dd91c;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,opacity 160ms ease,transform 100ms ease}
-.workspace .compression-options label span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 100ms ease}
+:where(header,main,footer) :is(button,a,summary){-webkit-tap-highlight-color:#505dd91c;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease}
+.workspace .compression-options label span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
 @media(hover:hover) and (pointer:fine){
  header .brand:hover .brand-icon{background:#414dc3}
  header .brand-icon{transition:background-color 160ms ease}
  footer a:hover{color:var(--blue)}
  .workspace :is(#choose,#psd-choose):hover:enabled,.workspace .settings-details>summary:hover{color:#414dc3;text-decoration-thickness:2px}
- .workspace .primary:hover:enabled{background:#414dc3;box-shadow:0 2px 8px #505dd91a}
+ .workspace .primary:hover:enabled{background:#414dc3;box-shadow:none}
  .workspace .tool-tab:not(.active):hover:enabled{background:#f0eef9;color:var(--blue)}
  .workspace .tool-tab.active:hover:enabled{background:#e3e5fa}
  .workspace .compression-options label:has(input:enabled):hover span{color:var(--blue);background:#f5f4fc}
@@ -492,12 +491,9 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
  .workspace .icon-button:hover:enabled{background:#eceefc;color:var(--blue)}
  .workspace .queue .download[href]:hover{background:#eceefc;border-color:#989ee9;color:#414dbb}
 }
-.workspace :is(.button,.download,.tool-tab,.icon-button,.presets button):is(button:enabled,a[href]):active{transform:translateY(1px);box-shadow:none}
-.workspace .compression-options label:has(input:enabled):active span{transform:translateY(1px)}
+.workspace :is(.button,.download,.tool-tab,.icon-button,.presets button):is(button:enabled,a[href]):active{opacity:.8;box-shadow:none}
+.workspace .compression-options label:has(input:enabled):active span{opacity:.8}
 .workspace :is(#choose,#psd-choose,.text-button):active:enabled,.workspace .settings-details>summary:active,footer a:active,header .brand:active{opacity:.72}
-@keyframes quiet-section-in{from{opacity:.12;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:no-preference){.quiet-enter{animation:quiet-section-in 450ms cubic-bezier(.2,.65,.3,1) var(--enter-delay,0ms) both}}
-@media(prefers-reduced-motion:reduce){.quiet-enter{animation:none!important}:where(header,main,footer) :is(button,a,summary),.workspace .compression-options label span{transition:none!important;transform:none!important}}
 
 /* Optical alignment of the bilingual brand lockup and mode-specific empty icons. */
 header .brand b{display:flex;align-items:center;line-height:1}
@@ -516,3 +512,17 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .empty>svg{stroke-width:1.7}
 @media(min-width:721px) and (max-height:740px){.workspace .work-sidebar .settings{padding-block:16px}}
 @media(max-width:720px){.workspace .work-sidebar{overflow:visible}.workspace .work-sidebar .settings{padding:20px}}
+
+/* Static tool layout: only user-triggered state feedback, no entrance or geometry animation. */
+.workspace .dropzone{transition:background-color 160ms ease,border-color 160ms ease}
+.workspace .primary:hover:enabled{box-shadow:none}
+.workspace .settings-controls{box-sizing:border-box}
+@media(min-width:721px){
+ .workspace{--setting-track:300px}
+ .workspace .settings .settings-controls{height:var(--setting-track);min-height:var(--setting-track);flex:none;overflow:visible}
+ .workspace .settings-controls>.settings-summary{margin-top:auto}
+}
+@media(max-width:720px){.workspace .settings .settings-controls{height:auto;min-height:300px}}
+@keyframes setting-state-in{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.workspace .setting-state-in{animation:setting-state-in 160ms ease-out both}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
