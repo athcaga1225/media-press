@@ -73,7 +73,7 @@ try {
         // Re-enter PSD to verify both the mode state and unit controls.
         await page.locator('#psd-tab').click();
         for (const unit of ['cm','px','percent']) {
-          await page.locator(`[data-psd-unit="${unit}"]`).check();
+          await page.locator(`[data-psd-unit="${unit}"] + span`).click();
           assert.equal(await page.locator(`[data-psd-unit="${unit}"]`).isChecked(), true);
           if (viewport.width > 720) {
             const next = await bounds(page, '#psd-start');
