@@ -103,3 +103,7 @@ CI 24/24 通過，GitHub Pages 部署成功（24ffa822e806a7ed47ef4c0edb9afbed42
 
 ### P1 V12.1（2026-12-10）
 V12.0 CI及部署失敗（c42e47669fce3c2de57e5cf1e04a9cb894faefc2），原因 estimatePSBSize/inspectLabStorage 誤置於另一函式的區域作用域，CI ReferenceError；67fa78fd4156b5117170a45968f3ae0fc1943218 已移至頂層，未聲稱修復後CI通過。獨立 V12.1 public/psd-lab-v121.html commit 3c468011497d33c8cd3987598229ffbded3899c6：Web Locks 對單一輸出持有獨占鎖（寫入至下載/清理），跨分頁刪除需取得同鎖，不支援時禁用跨分頁刪除；舊版不持鎖，故需先關閉舊測試頁並完成下載。取消/失敗釋放鎖，配額抽樣降至每256MiB以降低額外開銷，固定資料下限檢查改善。新增模擬跨分頁鎖測試。V12.1 CI及部署尚待確認；真實瀏覽器鎖/效能與容量預估準度未測。尚未啟用深度縮小。V11.5及正式站不變。網址 https://athcaga1225.github.io/media-press/psd-lab-v121.html?v=12.1 。
+
+
+### P1 V12.2 功能候選（2026-12-10）
+V12.1 CI 27/27 通過且部署成功（68e76d80e826bd53ea7db913768ed09af4570f9d）。V12.2 commit 7954dd98129b98b523f0e4638d6a6f2e623353bc：選用深度縮小預設關閉，使用者取消保留原始素材才啟用；維持 RLE 合成預覽，逐筆稽核素材 ID/種類/尺寸/大小，縮小後若無容量收益則保留，未定位 liFD 也計入保留，列出本層實際縮小素材。新輸出使用 direct-locked-UUID，跨分頁刪除禁止舊版無鎖輸出；舊版可回原頁清除。RLE 重用 row scratch，連續圖層標頭合併至4MiB回填，減少記憶體配置及seek；尚未測真實效能。容量估算沿用保留原素材的參考範圍，深度縮小可能更小。新增測試；CI/部署尚待確認。V12.2 https://athcaga1225.github.io/media-press/psd-lab-v122.html?v=12.2 。P1 功能開發已涵蓋計畫項目，真實 Photoshop 深度縮小、估算準確度、磁碟峰值及效能仍待驗收，不宣稱 P1 全面結案。V11.5及正式站不改。
