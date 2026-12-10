@@ -26,7 +26,7 @@ function refreshIcons() { createIcons({ icons }); }
 function sync() {
   $('#count').textContent = files.length;
   $('#dropzone').classList.toggle('has-files',!!files.length);
-  $('#choose').textContent=files.length?'再加入檔案':'點擊選擇';
+  $('#choose').textContent='點擊選擇';
   $('#help-brief').textContent=mode==='svg'?'PNG 無損輸出，可指定尺寸與背景。':mode==='convert'?'保留尺寸及影格率，動畫不含音訊。':unrestricted()?'依畫質設定壓縮，結果較大時保留原檔。':'保留原始格式；未達標仍可下載結果。';
   const ready = files.filter(item => item.result?.blob && !item.error).length;
   const total=files.reduce((n,i)=>n+i.file.size,0);
