@@ -25,5 +25,6 @@ export function targetBytes(value, unit) {
   return Math.floor(n);
 }
 export function formatBytes(bytes) {
-  return bytes >= 1000000 ? `${(bytes / 1000000).toFixed(2)} MB` : `${(bytes / 1000).toFixed(2)} KB`;
+  const [divisor, unit] = bytes >= 1e9 ? [1e9, 'GB'] : bytes >= 1e6 ? [1e6, 'MB'] : [1e3, 'KB'];
+  return `${Number((bytes / divisor).toFixed(2))} ${unit}`;
 }
