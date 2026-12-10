@@ -55,3 +55,7 @@
 @media(max-width:720px){.workspace .queue .psd-document-head>div:nth-child(2){flex:1 1 calc(100% - 60px)}.workspace .queue .psd-row-actions{justify-content:flex-end;max-width:100%}.workspace .queue .psd-progress-top{align-items:flex-start}.workspace .queue .psd-progress-top span{min-width:0}.workspace .queue .row-actions{flex-wrap:wrap}}
 
 .psd-document+.psd-document{border-top:1px solid #e3e8f1}.psd-queue:has(#psd-items:empty) #psd-items{display:none}
+
+.workspace .queue.psd-queue:has(#psd-items:not(:empty)){flex:0 1 auto;min-height:0}
+.workspace .queue .psd-file-icon{width:36px;height:36px}
+.workspace .queue .psd-result-notice summary{margin-top:0;font-size:11px;color:var(--muted)}
