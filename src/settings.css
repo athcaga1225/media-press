@@ -129,7 +129,6 @@
  .workspace .svg-url-form input{flex-basis:100%}
 }
 
-.batch-download{padding-top:16px;border-top:1px solid #e3e0da;margin-top:12px}
 #download-zip{width:auto;min-height:44px;border:1px solid #c5c9ee;background:#eceefc;color:#414dbb;font-size:14px;border-radius:8px;padding:10px 12px}
 #download-zip:hover:enabled{background:#e0e2fa}
 #download-zip:disabled{opacity:.6}
@@ -166,7 +165,6 @@
  .workspace .queue .file-row.queued .file-status{display:none}
  .workspace .queue .empty{height:100%;min-height:60px}
  .workspace :is(#message,#psd-message){flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
- .batch-download{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-top:10px;padding-top:10px}
  #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
  #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
  footer{padding:18px 0 22px}
@@ -207,7 +205,7 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
  .workspace{flex:1 1 0;height:auto;min-height:0}
  .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow-y:auto;overscroll-behavior:contain}
  .workspace .queue-section{flex:1 0 128px;min-height:128px}
- .workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:190px;min-height:190px}
+ .workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:190px;min-height:190px}
  footer{margin-top:16px;padding:16px 0}
 }
 @media(min-width:721px) and (max-height:740px){
@@ -421,7 +419,7 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .queue .file-details details summary{margin:3px 0 0;line-height:1.4;font-size:11px;width:fit-content}
 .workspace .queue .row-actions{align-self:start;align-items:center;min-height:36px;gap:8px}
 .workspace .queue .download{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;padding:0 12px;font-size:13px;font-weight:500;line-height:1.4;border-radius:6px;white-space:nowrap}.workspace .queue .download:hover{background:#eceefc;border-color:#989ee9}
-@media(min-width:721px){.workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:128px;min-height:128px}.workspace .queue:not(:has(.empty)){flex:0 1 auto;min-height:0}.workspace .queue-section:has(#batch-download:not([hidden])) .queue{max-height:100%}}
+@media(min-width:721px){.workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:128px;min-height:128px}.workspace .queue:not(:has(.empty)){flex:0 1 auto;min-height:0}.workspace .queue-section:has(#download-zip:not([hidden])) .queue{max-height:100%}}
 @media(max-width:720px){.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr);row-gap:4px}.workspace .queue .row-actions{grid-column:2;min-height:0}}
 
 /* Keep scroll thumb geometry identical on pointer enter/leave, including macOS. */
@@ -553,9 +551,8 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 /* Compact populated queues; no outer table frame. */
 .workspace .queue-heading{gap:8px;min-height:36px}
 .workspace .queue-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
-.workspace .queue-heading .batch-download{padding:0;margin:0;border:0;display:block}
 .workspace .queue-heading #download-zip{min-height:32px;font-size:12px;padding:5px 10px;border:0;background:#eceefc;color:var(--blue)}
-.workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:auto;min-height:0}
+.workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:auto;min-height:0}
 .workspace #zip-status{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
 .workspace #zip-status:empty{display:none}
 .workspace .queue:has(.file-row),.workspace .queue:has(.psd-document){border:0;background:transparent;padding:0;display:block;border-radius:0;scrollbar-gutter:auto;max-height:360px;overflow:auto}
@@ -602,7 +599,7 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
  .workspace>.tool-tabs{height:48px}
  .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;overflow:hidden}
  .workspace .workspace-body{flex:0 0 auto;max-height:none}
- .workspace .queue-section,.workspace .queue-section:has(#batch-download:not([hidden])){flex:1 1 0;min-height:0;overflow:hidden}
+ .workspace .queue-section,.workspace .queue-section:has(#download-zip:not([hidden])){flex:1 1 0;min-height:0;overflow:hidden}
  .workspace .queue,.workspace .queue:has(.file-row),.workspace .queue:has(.psd-document){flex:1 1 0;min-height:0;max-height:none;overflow:auto}
  .workspace .work-sidebar{min-height:0;overflow:visible}
  .workspace .work-sidebar .settings{padding:16px 24px}
@@ -647,8 +644,14 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .queue-heading{display:flex;align-items:center;justify-content:space-between;min-height:36px;gap:12px}
 .workspace .queue-heading h2{display:flex;align-items:center;gap:8px;margin:0;line-height:1.5}
 .workspace .queue-heading-actions{display:flex;align-items:center;gap:14px;margin:0;padding:0;min-height:36px}
-.workspace .queue-heading .batch-download{display:flex;align-items:center;flex:none;margin:0;padding:0;border:0}
-.workspace .queue-heading .batch-download[hidden]{display:none!important}
 .workspace .queue-heading #download-zip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;min-height:32px;line-height:1.5;margin:0;padding:0 10px;white-space:nowrap}
 .workspace .queue-heading :is(#clear,#psd-clear){display:inline-flex;align-items:center;justify-content:center;min-height:32px;line-height:1.5;margin:0;padding:0;white-space:nowrap}
 @media(max-width:720px){.workspace .queue-heading{gap:6px}.workspace .queue-heading-actions{gap:8px}.workspace .queue-heading #download-zip{padding-inline:6px}}
+
+/* ZIP and Clear share the exact same flex line and button text metrics. */
+.workspace .queue-heading-actions{align-items:center;flex-wrap:nowrap;min-height:32px}
+.workspace .queue-heading-actions>button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;max-height:32px;align-self:center;margin:0;font-family:inherit;font-size:12px;line-height:1.5;letter-spacing:0;vertical-align:middle;text-align:center;appearance:none}
+.workspace .queue-heading-actions>#download-zip{padding:0 10px;border:0;border-radius:8px;gap:0;font-weight:600;text-indent:0;transform:none}
+.workspace .queue-heading-actions>#clear{padding:0;font-weight:400}
+.workspace .queue-heading-actions>#download-zip[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.workspace .queue-heading-actions>#download-zip:active:enabled{transform:scale(.97)}}
