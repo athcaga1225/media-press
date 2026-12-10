@@ -46,18 +46,7 @@ async function resizeSimplePSB(blob,scale,dpi){
  const [al]=resize([planes[-1]]),rgb=resize([planes[0],planes[1],planes[2]],planes[-1]),merged=resize(composite);
  const bytes=(...v)=>Uint8Array.from(v),be=(n,k=4)=>{const b=new Uint8Array(k);let v=BigInt(n);for(let i=k-1;i>=0;i--){b[i]=Number(v&255n);v>>=8n}return b},ascii=t=>new TextEncoder().encode(t),cat=(...arr)=>{const b=new Uint8Array(arr.reduce((n,x)=>n+x.length,0));let p=0;for(const x of arr){b.set(x,p);p+=x.length}return b};
  // PackBits encoder, per row, PSB uses 32-bit row sizes.
- function estimatePSBSize(s,meta,target){
- const f=target.width/meta.width;let fixed=s.resourceEnd+16+2+(s.maskEnd-s.layerEnd),raw=0,low=0,mid=0,high=0;
- for(const r of s.records){fixed+=18+r.cs.length*10+16+r.extra.length;for(const c of r.cs){const [[w,h],[nw,nh]]=layerBounds(r,c,f);if(c.bytes<=2||w<=0||h<=0){fixed+=c.bytes;continue}let n=nw*nh,ratio=Math.max(.005,Math.min(1,(c.bytes-2)/(w*h)));raw+=n;low+=2+n*ratio*.4;mid+=2+n*ratio;high+=2+n*Math.min(1.02,ratio*2.5)}}
- const n=target.width*target.height*3,old=meta.width*meta.height*3,ratio=Math.max(.005,Math.min(1,(meta.size-s.maskEnd-2)/old));raw+=n;fixed+=2+target.height*12;
- low+=n*ratio*.4;mid+=n*ratio;high+=n*Math.min(1.02,ratio*2.5);
- return {low:Math.ceil(fixed+low),mid:Math.ceil(fixed+mid),high:Math.ceil(fixed+high),fixed,raw,upper:Math.ceil(fixed+raw*1.02+65536*s.records.length)};
-}
-async function inspectLabStorage(root){
- const dir=await root.getDirectoryHandle('media-press-lab',{create:true});let entries=[];for await(const [name,h] of dir.entries()){if(h.kind!=='file'||!/^direct-[0-9a-f-]+\.psb$/i.test(name))continue;try{const f=await h.getFile();entries.push({name,size:f.size,lastModified:f.lastModified})}catch{}}
- return {dir,entries,bytes:entries.reduce((n,e)=>n+e.size,0)};
-}
-function packRow(row){const o=[];let i=0;while(i<row.length){let n=1;while(n<128&&i+n<row.length&&row[i+n]===row[i])n++;if(n>=3){o.push(257-n,row[i]);i+=n;continue}const st=i;i+=n;while(i<row.length&&i-st<128){let r=1;while(r<3&&i+r<row.length&&row[i+r]===row[i])r++;if(r>=3)break;i++}o.push(i-st-1,...row.subarray(st,i))}return Uint8Array.from(o)}
+ function packRow(row){const o=[];let i=0;while(i<row.length){let n=1;while(n<128&&i+n<row.length&&row[i+n]===row[i])n++;if(n>=3){o.push(257-n,row[i]);i+=n;continue}const st=i;i+=n;while(i<row.length&&i-st<128){let r=1;while(r<3&&i+r<row.length&&row[i+r]===row[i])r++;if(r>=3)break;i++}o.push(i-st-1,...row.subarray(st,i))}return Uint8Array.from(o)}
  function encode(ps){const rows=[];for(const pl of ps)for(let y=0;y<h;y++)rows.push(packRow(pl.subarray(y*w,(y+1)*w)));const rle=cat(be(1,2),...rows.map(r=>be(r.length)),...rows);const raw=cat(be(0,2),...ps);return rle.length<raw.length?rle:raw}
  const data=[al,...rgb].map(pl=>encode([pl]));const name=l.name||'Layer',unicode=cat(be(name.length),...Array.from({length:name.length},(_,i)=>be(name.charCodeAt(i),2)));const tag=cat(ascii('8BIMluni'),be(unicode.length),unicode);const ex=cat(be(0),be(0),bytes(0,0,0,0),tag);const rec=cat(be(0),be(0),be(h),be(w),be(4,2),...data.map((v,i)=>cat(be(i===0?65535:i-1,2),be(v.length,8))),blend,be(ex.length),ex);let li=cat(be(1,2),rec,...data);if(li.length%2)li=cat(li,bytes(0));const lm=cat(be(li.length,8),li,be(0));const dd=Math.round((dpi||m.dpiX||72)*65536);const resolution=cat(ascii('8BIM'),be(1005,2),bytes(0,0),be(16),be(dd),be(1,2),be(1,2),be(dd),be(1,2),be(1,2));const resources=icc?cat(resolution,icc):resolution;return new Blob([ascii('8BPS'),be(2,2),new Uint8Array(6),be(3,2),be(h),be(w),be(8,2),be(3,2),be(0),be(resources.length),resources,be(lm.length,8),lm,encode(merged)],{type:'application/octet-stream'});
 }
@@ -196,6 +185,17 @@ async function verifyDirectOutput(result,original,meta,target,dpi,oldScan,option
  if(options.preserveAssets!==false){check(v.embedded.length===meta.embedded.length,'內嵌素材筆數改變');for(let i=0;i<v.embedded.length;i++){let a=v.embedded[i],b=meta.embedded[i];check(a.id===b.id&&a.size===b.size&&a.kind===b.kind&&a.width===b.width&&a.height===b.height,'內嵌素材標頭改變')}check(scan.maskEnd-scan.layerEnd===oldScan.maskEnd-oldScan.layerEnd,'全域資料長度改變')}
  return {layers:v.layers.length,channels,embedded:v.embedded.length,width:v.width,height:v.height,dpi:v.dpiX,globalBytes:scan.maskEnd-scan.layerEnd};
  }finally{ns.clear()}
+}
+function estimatePSBSize(s,meta,target){
+ const f=target.width/meta.width;let fixed=s.resourceEnd+16+2+(s.maskEnd-s.layerEnd),raw=0,low=0,mid=0,high=0;
+ for(const r of s.records){fixed+=18+r.cs.length*10+16+r.extra.length;for(const c of r.cs){const [[w,h],[nw,nh]]=layerBounds(r,c,f);if(c.bytes<=2||w<=0||h<=0){fixed+=c.bytes;continue}let n=nw*nh,ratio=Math.max(.005,Math.min(1,(c.bytes-2)/(w*h)));raw+=n;low+=2+n*ratio*.4;mid+=2+n*ratio;high+=2+n*Math.min(1.02,ratio*2.5)}}
+ const n=target.width*target.height*3,old=meta.width*meta.height*3,ratio=Math.max(.005,Math.min(1,(meta.size-s.maskEnd-2)/old));raw+=n;fixed+=2+target.height*12;
+ low+=n*ratio*.4;mid+=n*ratio;high+=n*Math.min(1.02,ratio*2.5);
+ return {low:Math.ceil(fixed+low),mid:Math.ceil(fixed+mid),high:Math.ceil(fixed+high),fixed,raw,upper:Math.ceil(fixed+raw*1.02+65536*s.records.length)};
+}
+async function inspectLabStorage(root){
+ const dir=await root.getDirectoryHandle('media-press-lab',{create:true});let entries=[];for await(const [name,h] of dir.entries()){if(h.kind!=='file'||!/^direct-[0-9a-f-]+\.psb$/i.test(name))continue;try{const f=await h.getFile();entries.push({name,size:f.size,lastModified:f.lastModified})}catch{}}
+ return {dir,entries,bytes:entries.reduce((n,e)=>n+e.size,0)};
 }
 async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  check(depth<=4,'巢狀文件超過深度限制');const source=cachedSource(file);let dir,writer,name,phase='輸出預檢',count=0,done=0,layer=0,channel='—',assets=0,retained=0;const warnings=new Set(),children=[];let composites=null;
