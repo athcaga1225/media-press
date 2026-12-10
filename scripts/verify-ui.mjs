@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 const port = 4173;
 const url = `http://127.0.0.1:${port}/media-press/`;
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: ['ignore','pipe','pipe'] });
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--base', '/media-press/'], { stdio: ['ignore','pipe','pipe'] });
 let serverLog = '';
 server.stdout.on('data', chunk => { serverLog += chunk; });
 server.stderr.on('data', chunk => { serverLog += chunk; });
