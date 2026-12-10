@@ -62,3 +62,6 @@ public/psd-lab.html：
 
 ### V11.2 CI 驗證更新
 已讀取 0eef523bbd82c4d699c105ab21fc593df2b7b227 的 Test and build 日誌，19/19 通過、0 失敗；新加四項 RAW/RLE→ZIP、遮色片、單一 mock OPFS 檔案、取消、小型 PSD 回歸皆通過。部署成功。新增巢狀 PSB 內嵌替換及 linked block 長度回填合成測試，commit 083be31fd04d3e602f2af11f86b2d00b429c0c3d，該新增測試結果尚未確認。測試素材為人工合成描述符，不代表 Photoshop 真實相容性。仍待真實 OPFS 磁碟峰值及大型素材深度縮小驗收。正式首頁及 V11.1 不變。
+
+### V11.2.1 實測準備
+083be31fd04d3e602f2af11f86b2d00b429c0c3d CI 日誌確認20/20通過，巢狀 PSB fixture 替換與清除亦通過，部署成功。V11.2.1 commit 81139e58fe123dc7a3fd459f62cc5a1ef995a8b7 新增 ZIP/ZIP prediction 合成預覽串流讀取、輸出手動清除、quota/未壓縮參考量及重複素材 ID 安全限制。新增重複縮小 ZIP 輸出回歸測試，CI 尚待結果。正式測試網址 https://athcaga1225.github.io/media-press/psd-lab-v112.html?v=11.2.1 ，確認版本。P0 仍需使用者用真實大型 PSB 執行及 Photoshop 開啟、編輯、重新渲染驗收；合成測試不等同 Adobe 相容性。低硬碟占用尚無真實峰值；quota 非實體磁碟可用容量保證。巢狀 PSB 仍需短暫子輸出。未支援素材保留，不能宣稱全數深度縮小。
