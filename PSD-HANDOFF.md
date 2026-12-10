@@ -1,0 +1,46 @@
+# Media Press／小一點 — PSD / PSB 開發交接（最新）
+更新：2026-12-10 Asia/Taipei。這份文件優先於舊 HANDOFF.md 中過期的部署、PSD 與 UI 資訊；其餘既有產品規格仍應閱讀原文件及最新程式碼。
+
+## 接手入口
+- GitHub（已公開）：https://github.com/athcaga1225/media-press ，main。
+- 使用者目前驗收正式站：https://athcaga1225.github.io/media-press/
+- 獨立 PSD 實驗頁：https://athcaga1225.github.io/media-press/psd-lab.html?v=11.1
+- 目前程式：public/psd-lab.html（單一 HTML，內含 CSS / JS）；V11.1 commit 411cc2ba88d513ebdcc7d877089331ef832f71ae，blob 1a7b12c7879ea2071731dd0245435b9bec142c12。Test and build、Deploy Media Press to GitHub Pages 均已成功。
+- 舊 Sites 部署並非本輪同步目標，不要覆蓋 GitHub 最新版本。正式首頁第四分頁仍為尚未開放；這輪僅修改獨立實驗頁與交接文件。不要把實驗頁視為正式版。
+- 先讀本文件、HANDOFF.md、DESIGN.md、README.md、index.html、src/settings.css 與 src/main.js。開工前核對最新 main、用 blob SHA 更新檔案，禁止 force push，勿修改其他專案或既有功能。不要提交客戶檔案、測試 PSD/PSB、憑證。
+- GitHub Pages Vite 將 public/ 下獨立 HTML 複製到 dist。變更後確認部署成功、頁面版本與 cache-busting URL，再通知使用者測試。不要只承諾開發、不實際交付。使用者不希望每個小步驟都要說繼續；盡可能集中工作，必要時才請其實測。使用者曾拒絕轉 Work/Codex 進行本項目。
+
+## 產品目標（已確認）
+印刷輸出稿轉數位工作檔：實際降低像素尺寸、開啟時記憶體負擔，保留可編輯文字、圖層、群組、智慧型物件、遮色片、向量、效果和構圖。客戶常提供 100×150 cm 300 DPI 或更大看板，其中背景智慧型物件原始素材可能達 200×300 cm；單純縮小畫布或改 DPI metadata 沒有充分達成目的。深度縮小應同步處理內嵌點陣素材、變形、巢狀文件；向量/PDF 等不應任意點陣化。不可覆蓋原檔、不可為了輸出成功而刪除未知資訊或偷偷扁平化。瀏覽器本機運算，無須安裝 Photoshop/本機 helper，不上傳客戶檔案到伺服器。目標十多 GB PSB，但沒有真正十多 GB 文件的完整輸出驗證；不能宣稱支援。
+- 單位順序 **% → cm → px**，預設選 %，100%，原始寬高，原始 DPI（缺值 fallback 72）。
+- px/cm 寬高並排、皆能輸入、保持比例；百分比只顯示縮放比例。切換單位維持目前輸出像素尺寸。DPI 自訂與 72/150/300 快捷。px/% 時 DPI 只影響實體尺寸，不額外縮放；cm 依 DPI 換算。避免主動放大低解析度素材。這些預設於 V10.9 已改，需持續回歸測試。
+- 正式 UI 沿用網站整體調性，不直接搬實驗頁。左拖曳、檔案清單/結果，右輸出尺寸/DPI/CTA，進度整合至清單，經過時間/合理 ETA/取消，錯誤有可理解提示；不顯示圖層名稱、通道、OPFS 等開發資訊。先提供 UI 預覽驗收，再整合；不得影響前三頁。
+- 既有正式站：1120px max width、桌面固定 100dvh 不整頁捲動、內部清單及右欄可捲動，極矮可達性，手機 <=720px 自然捲動。上傳框桌面 150px 置中，標籤 14px/600，輸入16px/54px/10px radius/#dbe2ef，主藍 #315fe9，停用 #9a9ea4 白字；最新 settings-controls 桌面 260px、矮視窗250px（舊 HANDOFF 360px 已過時），共用 CTA baseline。intro 24px 上下，主標及拖曳標題 letter-spacing 1px。四 tabs 600，active #315fe9/inactive #a3a3a3，PSD / PSB 處理。說明常開，SVG 說明13px #445167，倍率1x/2x/4x；壓縮預設150KB、影片轉換400KB。以實際 CSS/HTML 為準，不回退已驗收調整。
+
+## 實際驗證與樣本
+A：使用者提供 未命名-1.psd，約57.45 MB、640×1280、72 DPI、RGB 8-bit、77 筆圖層結構。33 智慧型物件標記、8 文字、5 點陣遮色片、12 效果，32 筆內嵌素材（27 PNG、3 PSB、2 PDF），內嵌資料約26 MB。V7 Python 實驗替換3份內嵌PSB 1440×2880→720×1440，母畫布不變，使用者確認成功。V9 Python 深度實驗輸出320×640、約22.48 MB，使用者 Photoshop 初步確認無明顯問題。V10.1 HTML 瀏覽器版使用者明確確認輸出可編輯且智慧型圖層內部也有縮小。以上是單份樣本初驗，不代表所有進階格式、重新渲染、色彩一致性完整驗收。舊對話產物若未自動取得，從 Library 或前對話找，不要假設本機路徑仍存在。當前瀏覽器程式已在 GitHub，無需依賴舊 Python。
+B：使用者 Mac 上真實約6 GB PSB（未上傳；不需特地提供12GB）。323 筆圖層記錄、1460 通道記錄。V10.2 資訊讀取成功；V10.3 最大單一 RGB 通道 10500×13200→5250×6600，輸出34.65MB，OPFS 暫存及清除成功。V10.8 HTTPS 完整通道測試（50%）使用者實測原文：
+「完成：702 個像素通道；略過 0 個；暫存 7292.46 MB。 尚未產出完整文件；測試暫存已清除。 來源讀取 912 次；快取命中 3790608 次；重試 0 次。」
+702 是實際縮小非空通道數，1460 包含其他/空通道記錄；不可說1460個非空通道均縮小。7.29GB 是 RAW 暫存，不是最終容量。完整 PSB 輸出未通過驗收。
+V10.9 6GB 相容性報告（原文）：
+「目前完整輸出仍受限制：遮色片：168；進階標記：shmd × 323, fxrp × 323, curv × 42, hue2 × 19, blnc × 11, selc × 3, clrL × 1, levl × 9, brit × 2, CgEd × 2, phfl × 3, lfx2 × 11, lrFX × 14, PlLd × 8, SoLd × 8, vscg × 6, vsms × 6, vowv × 6, vogk × 6, vstk × 6, TySh × 18, lfxs × 3；存在額外全域區段；含額外圖層通道；合成預覽壓縮格式：1」
+V11.0 輸出預檢中止「全域遮色片不支援」。V11.1 修改後使用者回報「有在處理 但時間緩慢」。**交接時正執行 V11.1 50% 輸出測試，結果未知。** 不改動該頁，不要求重跑，先接收完成結果或錯誤全文，若有輸出在 Photoshop 驗收尺寸、構圖、文字編輯、遮色片/向量/圖層效果、智慧型物件開啟與編輯後儲存重新渲染。V11.1 大型母 PSB 保留原始內嵌素材，絕非完整深度縮小。輸出可能比原始更大；不能稱正式完成。
+其他：12 GiB 稀疏合成資料過去僅驗證大檔結構/位址讀取，不是真實像素處理；瀏覽器 OPFS 已由6GB真實測試驗收。使用者 MacBook Pro M3 Pro 16GB，注意空間與 RAM；不應以移除容量上限取代分段架構。
+
+## 程式結構與重要歷史 bug
+public/psd-lab.html：
+- analyze(file): slice 分段讀 PSD/PSB header、DPI resources、layer info、通道 offsets、附加標記、全域 lnkD/lnk2/lnk3/lnkE 內嵌素材候選。
+- processPSD: 小型母 PSD 路徑（RGB 8-bit 三通道、128MiB、主畫布16MP、單像素區段32MP；以實際程式限制為準）。decode/resize/zip、pngResize、resizeSimplePSB、patch、sourcePatch；內嵌 PNG 與簡單單層 PSB 替換；保留不支援 PDF、濾鏡或其他素材，會有 warnings。不要重寫已驗收路徑，修改共用 helper 必須回歸。
+- cachedSource: 2×8MiB LRU cache，有限次 retry。scanLarge: 讀取圖層記錄、原始通道長度與 offset；單個 extra 讀取上限4MiB。streamPlane: RAW/RLE/ZIP/ZIP Prediction 8-bit 逐列解碼與 area resize；float64 累加；OPFS 4MiB 緩衝。largeBatch: 全部通道依序、暫存，輸出 PSB via OPFS；compositePlanes 支援 RAW/RLE；patchLargeRecord 處理部分進階標記；validateGlobalMask 保留合法非零全域遮色片。V11.1 支援部分普通遮色片與36-byte雙遮色片；實際其他長度需正確解析，不得盲目略過。
+- 歷史 SecurityError：「It was determined that certain files are unsafe for access within a Web application, or that too many calls are being made on file resources.」定位 navigator.storage.getDirectory()。V10.7 改 HTTPS GitHub Pages + OPFS 建立、寫入、讀回、清除預檢；解決該環境問題。不要回退 file:// 測試。
+- 歷史 RLE 表格式：PSB layer channel length 8 bytes，RLE row length 4 bytes；PSD 分別4/2。V10.8 修正 streamPlane(...,s.ls/2,...); 2/4-byte獨立合成測試通過。初次使用者仍見舊錯誤是舊版快取，強制更新後完成6GB通道測試。網址 query 不能代替核對實際版本與 deployment。
+- V10.9 加入取消、已處理時間、原始尺寸預設、相容性預檢。**目前 preflight 按鈕仍採 V10.9 舊的嚴格規則，未跟 V11.1 輸出 guard 同步，不能當成 V11.1 能否輸出的可靠判斷。** 需將預檢與實際 output guard 共用，避免重複維護。
+- V11.0/11.1：全域附加資料分段原樣複製，未做大型智慧型物件內部縮小；RAW 輸出、尚未 ZIP 壓縮；RLE composite 需先依所有 planes 共用列長度表拆分，再逐通道處理。部分向量、舊/多重效果、智慧型濾鏡、shmd、其他資源、全域資料只保留或部分換算，不能保證構圖與重新渲染一致。validateGlobalMask 驗證長度/opacity/kind/尾部填充，再保留原始資料；0/13/16-byte synthetic test 通過。V11.1 JavaScript 語法與 GitHub 現有 build 測試通過，並非完整 PSB Photoshop 驗收。
+
+## 下一步（依實際結果，不要重做已完成測試）
+1. 等使用者回報當前 V11.1 處理結果；不要假定已完成、不要要求他重跑全部通道。若錯誤，先定位階段/通道/metadata，補測試再改。若輸出完成，請 Photoshop 驗收原始文件 vs 縮小版，包括智慧型物件內原始尺寸目前應保留、可編輯及重新渲染是否正常。
+2. 效能與容量：逐列數百萬次 cache hit 仍有 JS async/複製成本，評估區塊化解碼/縮放、Worker、WASM、ZIP stream 編碼（每通道長度回填或 spool，合成預覽依 PSD/PSB 規格），限制同時運算記憶體，合併 OPFS writes；避免每列直接寫 OPFS，加入加權進度/實際 elapsed/ETA（不同通道大小不一）、取消及 finally 清理、可用空間檢查。RAW 中間量7.29GB，輸出同時另存可能再吃數GB，必要時減少雙重 spool。先用合成 PSD/PSB fixtures 測試 RAW/RLE/ZIP、遮色片、群組、重複/外部連結、奇數尺寸、截斷、取消、故障清理；不要把 npm test 原三頁的通過當作新引擎測試。
+3. 大型 PSB 深度縮小：解析 lnk 區段與 embedded record 64-bit 長度、素材識別碼對應 PlLd/SoLd，安全更新尺寸/內部 transform/warp，維持共享素材 ID；小型 PNG/簡單 PSB 路徑可沿用但不能整份6GB讀入。巢狀 PSD/PSB 分段遞迴，保留向量、外部連結、未知項目並明示限制；實際驗證智慧型物件編輯後渲染。注意 PNG/PSB 內嵌資源可能很大，限制解碼記憶體。不要以保留大型內嵌素材的版本宣稱深度縮小完成。
+4. 完整可編輯 PSB 語意與視覺相容性：修正遮色片變體、舊/多重圖層效果、文字描述符、向量、shmd/全域資料及資源座標，確認輸出每一區段長度、通道數/圖層數、metadata 解析、色彩/透明度、合成預覽；不能只看合成預覽或檔頭讀取。確認尺寸 %/cm/px 與 DPI 連動、取消安全。以 Adobe 官方格式規格與實際 fixtures 為準。
+5. 核心成熟後獨立正式 UI 預覽，使用者驗收再合併。正式前三頁壓縮、影片轉 WebP/GIF、SVG→PNG 的 CSS、JS、設定、下載等不可破壞。正式頁不顯示技術診斷；除錯可留獨立 lab。 
+6. 交付時說清楚實際提交、部署、實測結果與限制，不承諾背景執行。使用者偏好直接執行，不要反覆請他回覆「繼續」，也不要只交付規格。
