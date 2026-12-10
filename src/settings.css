@@ -650,8 +650,3 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace>.tool-tabs>.tool-tab{display:inline-flex;align-items:center;justify-content:center;gap:0;text-align:center;box-sizing:border-box;padding:9px 12px;text-indent:0}
 .workspace>.tool-tabs>.tool-tab>span{display:block;text-align:center;white-space:nowrap;margin:0;padding:0;line-height:1.5}
 @media(max-width:720px){.workspace>.tool-tabs>.tool-tab{padding:8px 10px}}
-/* Populated upload retains the original vertical composition and icon. */
-.workspace .dropzone.has-files,.workspace.svg-mode .dropzone.has-files{height:auto;min-height:130px;padding-block:10px;row-gap:0}
-.workspace .dropzone.has-files .upload-icon{margin-bottom:8px}
-.workspace .dropzone.has-files .format-hint{margin-top:8px}
-.workspace .work-area:has(.dropzone.has-files) .queue-section{margin-top:12px}
