@@ -27,14 +27,8 @@ function sync() {
   $('#count').textContent = files.length;
   $('#dropzone').classList.toggle('has-files',!!files.length);
   $('#choose').textContent='點擊選擇';
-  $('#help-brief').textContent=mode==='svg'?'PNG 無損輸出，可指定尺寸與背景。':mode==='convert'?'保留尺寸及影格率，動畫不含音訊。':unrestricted()?'依畫質設定壓縮，結果較大時保留原檔。':'保留原始格式；未達標仍可下載結果。';
   const ready = files.filter(item => item.result?.blob && !item.error).length;
-  const total=files.reduce((n,i)=>n+i.file.size,0);
-  const completed=files.filter(i=>i.result?.blob&&!i.error);
-  const outputTotal=completed.reduce((n,i)=>n+i.result.size,0);
-  const shortBytes=n=>formatBytes(n).replace(/\.00(?=\s)/,'').replace(/(\.\d)0(?=\s)/,'$1');
-  $('#batch-summary').textContent=!files.length?'加入檔案後即可開始':ready===files.length?(mode==='svg'||unrestricted()?ready+' 個已完成':completed.filter(i=>i.result.met).length+' 個已達標 · '+ready+' 個已完成')+' · '+shortBytes(outputTotal):files.length+' 個檔案 · '+shortBytes(total)+(ready?' · '+ready+' 個已完成':'');
-  $('.preserve span').textContent=mode==='convert'?'保留原始尺寸、影格率與完整片長':unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始格式及尺寸';
+  $('.preserve span').textContent=unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始尺寸、影格率與完整片長';
   $('#download-zip').hidden = !ready;
   $('#download-zip').disabled = busy || !ready;
   $('#download-zip').textContent = packing ? '正在打包…' : `全部下載 ZIP (${ready})`;
@@ -258,8 +252,3 @@ document.addEventListener('pointerdown', () => document.documentElement.classLis
 function updateQueueFade(q){const overflow=q.scrollHeight-q.clientHeight>2;q.classList.toggle('fade-top',overflow&&q.scrollTop>2);q.classList.toggle('fade-bottom',overflow&&q.scrollTop+q.clientHeight<q.scrollHeight-2)}
 for(const q of document.querySelectorAll('.workspace .queue')){const update=()=>updateQueueFade(q);q.addEventListener('scroll',update,{passive:true});if('ResizeObserver' in window)new ResizeObserver(update).observe(q);new MutationObserver(update).observe(q,{childList:true,subtree:true});update()}
 
-// Close contextual help on outside interaction; keep clicks inside the tips usable.
-const processingTips=[...document.querySelectorAll('.workspace .settings-details')];
-document.addEventListener('pointerdown',event=>{for(const tip of processingTips)if(tip.open&&!tip.contains(event.target))tip.open=false;},true);
-document.addEventListener('focusin',event=>{for(const tip of processingTips)if(tip.open&&!tip.contains(event.target))tip.open=false;});
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;for(const tip of processingTips)if(tip.open){tip.open=false;tip.querySelector('summary')?.focus({preventScroll:true});}});
