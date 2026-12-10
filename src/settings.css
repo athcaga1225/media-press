@@ -424,3 +424,14 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .queue .download{line-height:1.4;padding:5px 8px}
 @media(min-width:721px){.workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:128px;min-height:128px}.workspace .queue:not(:has(.empty)){flex:0 1 auto;min-height:0}.workspace .queue-section:has(#batch-download:not([hidden])) .queue{max-height:100%}.workspace .queue-section:has(#batch-download:not([hidden])) .batch-download{margin-top:8px;padding-top:8px}}
 @media(max-width:720px){.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr);row-gap:4px}.workspace .queue .row-actions{grid-column:2;min-height:0}}
+
+/* Keep scroll thumb geometry identical on pointer enter/leave, including macOS. */
+.workspace :is(.queue,.work-sidebar,.work-area){scrollbar-width:thin;scrollbar-color:#b8c2d1 transparent}
+@supports selector(::-webkit-scrollbar){
+ .workspace :is(.queue,.work-sidebar,.work-area){scrollbar-width:auto;scrollbar-color:auto}
+ .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar{width:6px;height:6px}
+ .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-track{background:transparent}
+ .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-thumb{background:#b8c2d1;border:0;border-radius:6px}
+ .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-thumb:hover{background:#8896aa}
+ .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-corner{background:transparent}
+}
