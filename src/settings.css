@@ -650,3 +650,6 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace>.tool-tabs>.tool-tab{display:inline-flex;align-items:center;justify-content:center;gap:0;text-align:center;box-sizing:border-box;padding:9px 12px;text-indent:0}
 .workspace>.tool-tabs>.tool-tab>span{display:block;text-align:center;white-space:nowrap;margin:0;padding:0;line-height:1.5}
 @media(max-width:720px){.workspace>.tool-tabs>.tool-tab{padding:8px 10px}}
+
+/* Shared intro spacing across viewport sizes. */
+.intro{padding:20px 0}
