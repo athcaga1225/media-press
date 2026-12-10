@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
-const html=fs.readFileSync(new URL('../public/psd-lab-v114.html',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../public/psd-lab-v115.html',import.meta.url),'utf8');
 const code=html.split('<script>')[1].split('</script>')[0].split('let batchActive=false,batchCancelled=false;')[0];
 const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,ReadableStream,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,crypto:webcrypto,navigator:{storage:{estimate:async()=>({quota:1e9,usage:0})}},setTimeout,console});
 vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
@@ -25,7 +25,7 @@ function fixture({psb=true,rle=false,mask=false,extraTags=[],globalTags=[]}={}){
 }
 for(const rle of [false,true])test('direct PSB '+(rle?'RLE':'RAW')+' input, ZIP output, mask and single file',async()=>{
  const input=fixture({rle,mask:true}),m=await analyze(input),d=disk(),out=await directPSB(input,m,{width:4,height:4},d,()=>{},150);
- assert.equal(out.count,4);assert.equal(out.total,0);assert.equal(d.created,1);assert.equal(d.peak,out.result.size);
+ assert.equal(out.audit.channels,4);assert.equal(out.audit.layers,1);assert.equal(out.storage.rawSpoolBytes,0);assert.equal(out.storage.outputBytes,out.result.size);assert.equal(out.count,4);assert.equal(out.total,0);assert.equal(d.created,1);assert.equal(d.peak,out.result.size);
  const v=await analyze(out.result),s=await scanLarge(cachedSource(out.result),v);assert.equal(v.width,4);assert.equal(v.height,4);assert.equal(v.dpiX,150);assert.equal(v.count,1);
  const expected=[5,7,9,11,21,23,25,27,37,39,41,43,53,55,57,59];
  for(const c of s.records[0].cs){const a=new Uint8Array(await out.result.slice(c.offset,c.offset+c.bytes).arrayBuffer());assert.equal(dv(a).getUint16(0),2);assert.deepEqual([...await decode(a,4,4)],c.id===-2?Array(16).fill(128):expected)}
@@ -48,7 +48,12 @@ test('embedded PSB deep resize and linked record lengths',async()=>{
  const linked=cat(be(rec.length,8),rec,new Uint8Array((4-rec.length%4)%4));
  const parent=fixture({extraTags:[tag('PlLd',legacy),tag('SoLd',modern)],globalTags:[tag('lnk2',linked,8)]});
  const m=await analyze(parent);assert.equal(m.embedded.length,1);assert.equal(m.embedded[0].width,8);
- const d=disk(),out=await directPSB(parent,m,{width:4,height:4},d,()=>{},72);
+ const preservedDisk=disk(),preserved=await directPSB(parent,m,{width:4,height:4},preservedDisk,()=>{},150);
+ assert.equal(preserved.assets,0);assert.equal(preserved.retained,1);assert.equal(preserved.audit.embedded,1);assert.equal(preserved.audit.dpi,150);assert.equal(preservedDisk.created,1);
+ const pv=await analyze(preserved.result),ps=await scanLarge(cachedSource(preserved.result),pv),os=await scanLarge(cachedSource(parent),m);
+ assert.deepEqual(new Uint8Array(await preserved.result.slice(ps.layerEnd,ps.maskEnd).arrayBuffer()),new Uint8Array(await parent.slice(os.layerEnd,os.maskEnd).arrayBuffer()));
+ assert.equal(pv.embedded[0].width,8);assert.equal(pv.embedded[0].height,8);await preserved.cleanup();assert.equal(preservedDisk.files.size,0);
+ const d=disk(),out=await directPSB(parent,m,{width:4,height:4},d,()=>{},72,0,{preserveAssets:false});
  assert.equal(out.assets,1);assert.equal(out.retained,0);assert.equal(d.created,2);assert.equal(d.files.size,1);
  const v=await analyze(out.result);assert.equal(v.embedded[0].width,4);assert.equal(v.embedded[0].height,4);
  const item=v.embedded[0],cm=await analyze(out.result.slice(item.offset,item.offset+item.size));assert.equal(cm.count,1);assert.equal(cm.width,4);
