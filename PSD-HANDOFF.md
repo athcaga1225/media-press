@@ -391,3 +391,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 正式版 PSB 效能初步定位（2026-12-10）
 接手時 368f4ec 的 Test and build 與 Pages 部署均成功。比對 V12.2 與正式 src/psd-engine.js：streamPlane、zipRows、verifyDirectOutput 一致；directPSB 差異主要為加權進度、保留素材的分段進度／Artboard 處理及驗證提示。正式 UI 每次 progress 都更新多個 DOM 節點及耗時／ETA，為可消除的額外成本，但未證實是 14分43秒的主因。503258020e073425f434628dc32369b675ef1f63 僅將 src/psd-ui.js 進度 DOM 更新限制為最多約每100ms一次；每次回報仍更新內部進度與速率、檢查取消，100%立即顯示，原每秒計時器保留。未改 HTML、CSS、引擎、輸出或其他工具。尚未確認本次 CI／部署或真實效能提升；下一步以同檔、同DPI、同瀏覽器測量各階段耗時，特別是通道、素材複製、RLE 合成及驗證，避免猜測。實體磁碟峰值與正式輸出 Photoshop 驗收仍待確認。
+
+
+### PSB 分階段效能量測（2026-12-10）
+正式引擎 2dbe0a996e1402d29e28dd058cd9434e845d6c34 新增 performance.now() 階段計時：輸出預檢、建立單一輸出、壓縮圖層像素、處理內嵌素材、寫入合成預覽、回填長度、驗證輸出及總耗時（ms）。c3223fd33df4f617ae12714d845cdc4bbc4d4aef 於正式 UI 成功產出時僅在本機開發者 console.info 印出 timings，不改畫面、不傳送檔案或遙測；總時間不含呼叫前的舊暫存清理、下載或 finally 清理。未改壓縮演算法、寫入格式或 CSS。尚無同檔實測數據，不能宣稱加速。CI/部署需查 Actions；後續利用實測時間定位瓶頸。每次交付必須附正式站網址 https://athcaga1225.github.io/media-press/ 與該次 GitHub Pages 部署進度網址。
