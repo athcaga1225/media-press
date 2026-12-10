@@ -16,9 +16,12 @@ test('all four modes share one fixed-height CTA track', () => {
   assert.match(html, /id="psd-start"/);
 });
 
-test('explanation remains in document flow and no obsolete overlay rules remain', () => {
+test('question mark help is collapsible and its content cannot increase sidebar height', () => {
   assert.doesNotMatch(css, /\.settings-controls>\.mode-summary/);
-  assert.doesNotMatch(css, /\.settings-details\[open\]/);
+  assert.equal((html.match(/<details class="settings-details"/g) || []).length, 2);
+  assert.equal((html.match(/<svg class="help-icon"/g) || []).length, 2);
+  assert.match(css, /\.settings-details\[open\]>\.settings-explanation\{position:absolute/);
+  assert.match(css, /max-height:min\(260px,50dvh\)/);
   assert.match(css, /\.workspace \.settings \.settings-controls>\.settings-summary\{position:static/);
   assert.equal((css.match(/!important/g) || []).length, 3, 'only reduced-motion safeguards');
 });
