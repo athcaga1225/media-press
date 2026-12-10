@@ -653,3 +653,7 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 
 /* Shared intro spacing across viewport sizes. */
 .intro{padding:20px 0}
+
+/* Add breathing room above the mode tabs without moving individual labels. */
+.workspace>.tool-tabs{padding-top:8px;height:56px;box-sizing:border-box}
+@media(min-width:721px) and (min-height:700px){.workspace{grid-template-rows:56px minmax(0,1fr)}}
