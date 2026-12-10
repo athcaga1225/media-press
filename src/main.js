@@ -257,3 +257,9 @@ document.addEventListener('pointerdown', () => document.documentElement.classLis
 
 function updateQueueFade(q){const overflow=q.scrollHeight-q.clientHeight>2;q.classList.toggle('fade-top',overflow&&q.scrollTop>2);q.classList.toggle('fade-bottom',overflow&&q.scrollTop+q.clientHeight<q.scrollHeight-2)}
 for(const q of document.querySelectorAll('.workspace .queue')){const update=()=>updateQueueFade(q);q.addEventListener('scroll',update,{passive:true});if('ResizeObserver' in window)new ResizeObserver(update).observe(q);new MutationObserver(update).observe(q,{childList:true,subtree:true});update()}
+
+// Close contextual help on outside interaction; keep clicks inside the tips usable.
+const processingTips=[...document.querySelectorAll('.workspace .settings-details')];
+document.addEventListener('pointerdown',event=>{for(const tip of processingTips)if(tip.open&&!tip.contains(event.target))tip.open=false;},true);
+document.addEventListener('focusin',event=>{for(const tip of processingTips)if(tip.open&&!tip.contains(event.target))tip.open=false;});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;for(const tip of processingTips)if(tip.open){tip.open=false;tip.querySelector('summary')?.focus({preventScroll:true});}});
