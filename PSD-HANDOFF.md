@@ -59,3 +59,6 @@ public/psd-lab.html：
 
 ## V11.2 新引擎與自動測試（2026-12-10）
 獨立測試頁 public/psd-lab-v112.html，初始 commit df7676a39e26795ace8e9d396d361ad7bfa3ae6b；V11.1 原頁及正式首頁保持不變。directPSB 改用單一 OPFS 輸出、逐通道 ZIP 串流、固定大小圖層記錄回填與合成 ZIP；不再建立完整 RAW spool。內嵌 PNG / PSD / PSB 有實驗性遞迴替換，未支援素材保留並警告，巢狀子 PSB 仍需短暫獨立輸出。已修復 V11.1 小型 PSD 路徑誤插入 output 變數的問題（僅 V11.2 新頁修復）。新增 tests/psb-direct.test.js，commit 2b7b3b8abd56215414765424830bbc4096cb86fb，由現有 npm test 執行 RAW/RLE、ZIP 解碼、尺寸/DPI、遮色片、單一檔案寫入、取消清理及小型 PSD 回歸。CI 結果尚待確認；mock OPFS 不代表真實 SSD 峰值，內嵌素材替換尚未有完整 fixture，Photoshop 驗收與 6GB 真實測試未完成。P0 不可結案。V11.1 使用者已成功輸出，仍未回報 Photoshop 開啟結果。下一步讀取 CI 日誌修復測試，加入巢狀素材 fixture、真實瀏覽器 OPFS 測試、配額預估與安全清理；不要只做語法檢查或要求使用者重跑。
+
+### V11.2 CI 驗證更新
+已讀取 0eef523bbd82c4d699c105ab21fc593df2b7b227 的 Test and build 日誌，19/19 通過、0 失敗；新加四項 RAW/RLE→ZIP、遮色片、單一 mock OPFS 檔案、取消、小型 PSD 回歸皆通過。部署成功。新增巢狀 PSB 內嵌替換及 linked block 長度回填合成測試，commit 083be31fd04d3e602f2af11f86b2d00b429c0c3d，該新增測試結果尚未確認。測試素材為人工合成描述符，不代表 Photoshop 真實相容性。仍待真實 OPFS 磁碟峰值及大型素材深度縮小驗收。正式首頁及 V11.1 不變。
