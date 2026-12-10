@@ -43,6 +43,7 @@ try {
   browser = await chromium.launch({ headless: true });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport });
+    page.setDefaultTimeout(6000);
     const runtimeErrors = [];
     const failedRequests = [];
     page.on('pageerror', error => runtimeErrors.push(error.message));
@@ -57,6 +58,7 @@ try {
     });
     const baseline = [];
     for (const [mode, selector] of modes) {
+      process.stdout.write('Checking ' + JSON.stringify({ viewport, mode }) + '\\n');
       await page.locator(`[data-mode="${mode}"]`).click();
       assert.equal(await page.locator(`[data-mode="${mode}"]`).getAttribute('aria-selected'), 'true', `${mode} did not activate at ${viewport.width}x${viewport.height}`);
       const button = await bounds(page, selector);
