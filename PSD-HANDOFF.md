@@ -387,3 +387,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 - 三種視窗：1440×900、1280×720、390×844。四個分頁實測切換、桌機 CTA 頂端 Y 座標差異 < 3px、右欄 CTA 不超出區塊、PSB 百分比／公分／像素切換後桌機 CTA 座標不變、問號可展開、無水平頁面溢出、無未捕捉的 pageerror。
 - 2026-12-10 的首次 Chrome 測試已印出「Browser smoke: all four modes, fixed CTA, PSD units, help and viewport checks passed.」。該次 CI 最後失敗是測試預覽程式在驗收完成後未結束，後續改為直接啟動並關閉 Vite 子程序。完整新 CI 結果另查 Actions。
 - 尚未完成：實際 6GB PSB 的同環境效能重測、Photoshop 開啟輸出檔檢驗、影片轉檔耗時實測、超低記憶體／儲存空間不足情境。請勿將這些列為通過。
+
+
+### 正式版 PSB 效能初步定位（2026-12-10）
+接手時 368f4ec 的 Test and build 與 Pages 部署均成功。比對 V12.2 與正式 src/psd-engine.js：streamPlane、zipRows、verifyDirectOutput 一致；directPSB 差異主要為加權進度、保留素材的分段進度／Artboard 處理及驗證提示。正式 UI 每次 progress 都更新多個 DOM 節點及耗時／ETA，為可消除的額外成本，但未證實是 14分43秒的主因。503258020e073425f434628dc32369b675ef1f63 僅將 src/psd-ui.js 進度 DOM 更新限制為最多約每100ms一次；每次回報仍更新內部進度與速率、檢查取消，100%立即顯示，原每秒計時器保留。未改 HTML、CSS、引擎、輸出或其他工具。尚未確認本次 CI／部署或真實效能提升；下一步以同檔、同DPI、同瀏覽器測量各階段耗時，特別是通道、素材複製、RLE 合成及驗證，避免猜測。實體磁碟峰值與正式輸出 Photoshop 驗收仍待確認。
