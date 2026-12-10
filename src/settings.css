@@ -8,9 +8,9 @@
 .workspace .upload-icon{border-radius:0;background:none;width:42px;height:42px;margin-bottom:20px;animation:none}
 .workspace .upload-icon svg{width:36px;height:36px;stroke-width:1.8}
 .workspace .dropzone h2{font-size:23px;font-weight:600;text-align:center;line-height:1.7}
-.workspace #choose{display:inline;border:0;padding:0;background:none;color:var(--blue);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-.workspace #choose:hover:enabled{color:#214ed3}
-.workspace #choose:disabled{opacity:.5;cursor:not-allowed}
+.workspace :is(#choose,#psd-choose){display:inline;border:0;padding:0;background:none;color:var(--blue);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.workspace :is(#choose,#psd-choose):hover:enabled{color:#214ed3}
+.workspace :is(#choose,#psd-choose):disabled{opacity:.5;cursor:not-allowed}
 .workspace .dropzone .format-hint{font-size:13px;line-height:1.8;margin:20px 0 0;color:#586578;text-align:center}
 .workspace .format-hint span{font-size:12px}
 .workspace .privacy-note{padding:18px 0 0;border:0;background:none;font-size:12px;align-items:flex-start;line-height:1.8}
@@ -254,7 +254,7 @@ html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);o
 
 /* A fixed upload frame and a shared action baseline across processing modes. */
 .intro h1,.intro h1 span{letter-spacing:1px}
-.workspace .dropzone h2,.workspace .dropzone h2 #choose{letter-spacing:1px}
+.workspace .dropzone h2,.workspace .dropzone h2 :is(#choose,#psd-choose){letter-spacing:1px}
 .workspace .settings .start.is-empty:disabled{background:#9a9ea4;color:#fff}
 .workspace .settings #output[hidden]{display:none!important}
 html.keyboard-navigation .compression-options input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
