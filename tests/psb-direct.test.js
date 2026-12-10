@@ -113,3 +113,17 @@ test('P1 legacy outputs cannot be deleted via cross-tab manager',async()=>{
 test('P1 reusable RLE scratch produces same encoded bytes',()=>{
  const a=Uint8Array.from({length:1000},(_,i)=>i%17<8?55:i%256),scratch=new Uint8Array(1100);assert.deepEqual([...ctx.api.packRow(a,scratch)],[...ctx.api.packRow(a)]);
 });
+
+test('production PSD/PSB module preserves source and emits readable resized files',async()=>{
+ const prod=await import('../src/psd-engine.js');
+ const psb=fixture({rle:true,mask:true}),m=await prod.analyze(psb),d=disk();
+ const out=await prod.directPSB(psb,m,{width:4,height:4},d,()=>{},150,0,{preserveAssets:true});
+ assert.equal(out.audit.width,4);assert.equal(out.audit.dpi,150);assert.equal(out.count,4);assert.equal(out.assets,0);assert.equal((await prod.analyze(psb)).width,8);await out.cleanup();
+ const psd=fixture({psb:false}),small=await prod.processPSD(psd,.5,300);assert.equal((await prod.analyze(small.blob)).dpiX,300);assert.equal(small.width,4);
+});
+test('production panel IDs are unique and controller uses existing tab switcher',()=>{
+ const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8'),h=read('../index.html'),ui=read('../src/psd-ui.js'),main=read('../src/main.js');
+ const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size);
+ for(const m of ui.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(m[1]),m[1]);
+ assert.ok(h.includes('id="psd-panel" class="psd-panel" hidden'));assert.ok(main.includes('psdBusy()'));assert.ok(!ui.includes("location.href='../'"));
+});
