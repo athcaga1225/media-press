@@ -54,3 +54,11 @@ test('embedded PSB deep resize and linked record lengths',async()=>{
  const item=v.embedded[0],cm=await analyze(out.result.slice(item.offset,item.offset+item.size));assert.equal(cm.count,1);assert.equal(cm.width,4);
  await out.cleanup();assert.equal(d.files.size,0);
 });
+
+test('ZIP composite output can be resized again without whole-image decoding',async()=>{
+ const d=disk(),input=fixture({rle:true,mask:true}),first=await directPSB(input,await analyze(input),{width:4,height:4},d,()=>{},72);
+ const second=await directPSB(first.result,await analyze(first.result),{width:2,height:2},d,()=>{},72);
+ const s=await scanLarge(cachedSource(second.result),await analyze(second.result)),a=new Uint8Array(await second.result.slice(s.maskEnd).arrayBuffer());
+ assert.deepEqual([...await decode(a,2,2,3)],[14,18,46,50,14,18,46,50,14,18,46,50]);
+ await second.cleanup();await first.cleanup();assert.equal(d.files.size,0)
+});
