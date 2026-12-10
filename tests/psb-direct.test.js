@@ -152,16 +152,16 @@ async function withStorageEstimate(estimate, fn){
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{storage:{estimate:async()=>estimate}}});
  try{return await fn()}finally{if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator}
 }
-function failingDisk(failAt){
+function failingDisk(failAt,capacity=Infinity){
  const base=disk();let aborted=0,writes=0;
  return {...base,get aborted(){return aborted},get writes(){return writes},async getDirectoryHandle(){
   const dir=await base.getDirectoryHandle();
   return {...dir,async getFileHandle(name,opts){
    const h=await dir.getFileHandle(name,opts);
    return {...h,async createWritable(){
-    const w=await h.createWritable();
+    const w=await h.createWritable();let position=0;
     const fail=()=>{throw new DOMException('Simulated storage limit','QuotaExceededError')};
-    return {...w,async write(arg){writes++;if(failAt==='write'&&writes===2)fail();return w.write(arg)},async close(){if(failAt==='close')fail();return w.close()},async abort(){aborted++;return w.abort()}}
+    return {...w,async write(arg){writes++;if(failAt==='write'&&writes===2)fail();const a=arg.type==='write'?arg.data:arg;if(arg.type==='write')position=arg.position;const next=position+a.length,other=[...base.files].filter(([k])=>k!==name).reduce((sum,[,v])=>sum+v.length,0);if(other+Math.max(next,base.files.get(name).length)>capacity)fail();await w.write(arg);position=next},async close(){if(failAt==='close')fail();return w.close()},async seek(p){await w.seek(p);position=p},async abort(){aborted++;return w.abort()}}
    }}
   }}
  }}
@@ -197,4 +197,11 @@ test('production PSB accepts the reported preflight minimum and cleans up on exp
   assert.equal(d.files.size,1);assert.equal(out.audit.width,4);assert.equal(out.storage.rawSpoolBytes,0);
   await out.cleanup();assert.equal(d.files.size,0);
  });
+});
+
+test('production PSB writes successfully with a simulated disk cap equal to the final output',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture({rle:true,mask:true}),m=await prod.analyze(f),t={width:4,height:4};
+ const reference=await prod.directPSB(f,m,t,disk(),()=>{},72);const capacity=reference.result.size;await reference.cleanup();
+ const d=failingDisk(null,capacity);const out=await prod.directPSB(f,m,t,d,()=>{},72);assert.equal(out.result.size,capacity);assert.equal(d.files.size,1);await out.cleanup();assert.equal(d.files.size,0);
+ const insufficient=failingDisk(null,capacity-1);await assert.rejects(prod.directPSB(f,m,t,insufficient,()=>{},72),/QuotaExceededError/);assert.equal(insufficient.files.size,0);
 });
