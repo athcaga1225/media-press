@@ -541,3 +541,11 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
  .workspace .queue{max-height:360px;overflow:auto}
  .workspace .queue-section{overflow:visible}
 }
+
+/* Intentional press feedback: only enabled small interactive controls scale. */
+@media(prefers-reduced-motion:no-preference){
+ .workspace :is(button,a.download[href]):not(:disabled){transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease,transform 150ms ease}
+ .workspace :is(button:enabled,a.download[href]):active{transform:scale(.97);opacity:1}
+ .workspace .compression-options label:has(input:enabled) span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,transform 150ms ease}
+ .workspace .compression-options label:has(input:enabled):active span{transform:scale(.97);opacity:1}
+}
