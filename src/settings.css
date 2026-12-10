@@ -658,21 +658,28 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace>.tool-tabs{padding-top:8px;height:56px;box-sizing:border-box}
 @media(min-width:721px) and (min-height:700px){.workspace{grid-template-rows:56px minmax(0,1fr)}}
 
-/* Shared settings and description rows, kept in normal flow. */
-.workspace .settings .settings-controls{height:auto;min-height:0;display:flex;flex-direction:column;padding:0}
-.workspace .settings .settings-controls>.mode-summary{position:static;margin:0;padding:8px 0 0;min-height:28px;flex:none;font-family:inherit;font-size:13px;font-weight:400;line-height:1.5;color:#514f59}
-.workspace .settings .mode-summary :is(.preserve,#svg-summary){font-size:inherit;line-height:inherit;color:inherit;margin:0;padding:0}
-.workspace .settings .mode-summary p{margin:0}
+
+/* Restore the original settings / CTA / permanent explanation structure. */
+.workspace .settings .settings-controls{display:flex;flex-direction:column;height:auto;min-height:0;padding:0;position:static}
+.workspace .settings .settings-controls>.settings-summary{position:static;margin:auto 0 0;padding:8px 0 10px;flex:none;min-height:0;font-size:13px;font-weight:400;line-height:1.8}
+.workspace .settings .process-group{border:0;padding:0;gap:0}
+.workspace .settings .processing-help{margin-top:10px}
+.workspace .settings .settings-details>h3{font-size:12px;font-weight:400;line-height:1.5;color:var(--muted);margin:0}
+.workspace .settings .settings-details>.settings-explanation{display:flex;position:static;margin-top:6px;gap:4px;border-top:1px solid #e3e0da;padding-top:6px;max-height:none;overflow:visible;background:transparent;box-shadow:none}
+.workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
 @media(min-width:721px){
- .workspace .settings .settings-controls{height:var(--setting-track);min-height:var(--setting-track);flex:none}
- .workspace .settings .settings-controls>.mode-summary{margin-top:auto;min-height:28px}
- .workspace .settings .psd-units+.target-controls{display:grid;grid-template-columns:minmax(0,1fr);min-height:75px}
- .workspace .settings .psd-units+.target-controls>:not([hidden]){grid-area:1/1;align-self:start}
- .workspace .settings .setting-group+.setting-group{margin-top:12px}
- .workspace .settings .mode-summary #svg-summary{line-height:1.5}
- .workspace{--setting-track:260px;--setting-group-gap:16px}
+ .workspace{--setting-track:250px;--setting-group-gap:20px}
+ .workspace .settings .settings-controls{min-height:var(--setting-track);height:auto}
+ .workspace .settings .settings-controls>.settings-summary{margin-top:auto}
+ .workspace .settings .psd-units+.target-controls{min-height:0}
+ .workspace .work-sidebar .settings{padding-block:16px}
+ .workspace .work-sidebar{overflow:visible}
 }
-@media(min-width:721px) and (max-height:800px){
- .workspace{--setting-track:260px;--setting-group-gap:12px}
- .workspace .work-sidebar .settings{padding-block:12px}
+@media(min-width:721px) and (max-height:820px){
+ .workspace{--setting-track:230px;--setting-group-gap:14px}
+ .workspace .work-sidebar .settings{padding-block:10px}
+ .workspace .settings .processing-help{margin-top:6px}
+ .workspace .settings .settings-details>.settings-explanation{gap:3px;padding-top:4px}
+ .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.4}
 }
+@media(max-width:720px){.workspace .settings .settings-controls>.settings-summary{margin-top:16px}}
