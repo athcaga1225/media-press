@@ -284,7 +284,7 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .psd-mode>.work-area,.psd-mode>.work-sidebar{display:none}
 .psd-panel{grid-column:1/-1;grid-row:2;min-height:0;overflow:auto;padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:64px}
 .psd-intro>svg{width:32px;height:32px;color:var(--blue);margin-bottom:20px}
-.psd-panel h2{font-size:24px;line-height:1.5;margin:0 0 12px}
+
 .psd-status{display:inline-block;background:#edf0f5;color:#586578;font-size:12px;padding:4px 10px;border-radius:4px}
 .psd-intro p{font-size:14px;line-height:1.9;color:var(--muted);max-width:36em;margin:20px 0 0}
 .psd-requirements h3{font-size:14px;font-weight:600;margin:0 0 12px}
@@ -324,10 +324,16 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .svg-url-form input{height:var(--field-height);min-height:var(--field-height);padding-block:8px}
 
 /* Shared optical alignment and spacing between independent setting groups. */
-.workspace{--setting-group-gap:16px;--setting-label-gap:10px}
+.workspace{--setting-group-gap:24px;--setting-label-gap:10px}
 .workspace .settings :is(.full-select,.svg-output-options select){padding:0 32px 0 12px;line-height:normal;font-weight:400;box-sizing:border-box;background-position:right 11px center}
 .workspace .settings .size-input select{padding-block:0;line-height:normal}
 .workspace .settings :is(.size-input input,.svg-width-row input){padding-block:0;line-height:normal;margin-block:0;align-self:center}
 .workspace .settings :is(legend,.field-label,.svg-output-options label),.workspace .settings #output-field>.field-label{margin-bottom:var(--setting-label-gap)}
 .workspace .settings :is(#compression-method,.constraints-group){margin-bottom:var(--setting-group-gap)}
 .workspace .settings .svg-settings{gap:var(--setting-group-gap)}
+
+/* One upload composition; no mode-specific heading margins or flex sizing. */
+.workspace .dropzone h2{margin:0;flex:none}
+.workspace .dropzone .upload-icon,.workspace .dropzone .format-hint{flex:none}
+.workspace .settings :is(#compression-method,.constraints-group):not([hidden]){flex-shrink:0;margin-bottom:var(--setting-group-gap)}
+.workspace .settings .compression-fields{flex-shrink:0}
