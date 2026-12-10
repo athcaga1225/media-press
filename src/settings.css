@@ -498,6 +498,6 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
 .workspace :is(.button,.download,.tool-tab,.icon-button,.presets button):is(button:enabled,a[href]):active{transform:translateY(1px);box-shadow:none}
 .workspace .compression-options label:has(input:enabled):active span{transform:translateY(1px)}
 .workspace :is(#choose,#psd-choose,.text-button):active:enabled,.workspace .settings-details>summary:active,footer a:active,header .brand:active{opacity:.72}
-@keyframes quiet-section-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:no-preference){.quiet-enter{animation:quiet-section-in 320ms ease-out both}}
+@keyframes quiet-section-in{from{opacity:.12;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.quiet-enter{animation:quiet-section-in 450ms cubic-bezier(.2,.65,.3,1) var(--enter-delay,0ms) both}}
 @media(prefers-reduced-motion:reduce){.quiet-enter{animation:none!important}:where(header,main,footer) :is(button,a,summary),.workspace .compression-options label span{transition:none!important;transform:none!important}}
