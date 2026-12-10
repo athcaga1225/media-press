@@ -1,0 +1,319 @@
+/* Shared workbench: upload and file queue left, processing controls right. */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;align-items:stretch;border:1px solid #e3e7ef;border-radius:18px;background:#fff;overflow:hidden}
+.workspace>.tool-tabs{grid-column:1/-1;grid-row:1;height:68px;padding:0 32px;border-bottom:1px solid #edf0f5}
+.workspace>.work-area{grid-column:1;grid-row:2;min-width:0;padding:32px;display:flex;flex-direction:column}
+.workspace .workspace-body{display:flex;flex:0 0 auto;padding:0;min-height:200px;min-width:0}
+.workspace .dropzone,.workspace.svg-mode .dropzone{width:100%;min-height:200px;border:1.5px dashed #c3cee2;border-radius:14px;background:#f8f9fc;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.workspace .dropzone.dragging{background:#edf2ff;border-color:var(--blue)}
+.workspace .upload-icon{border-radius:0;background:none;width:42px;height:42px;margin-bottom:20px;animation:none}
+.workspace .upload-icon svg{width:36px;height:36px;stroke-width:1.8}
+.workspace .dropzone h2{font-size:23px;font-weight:600;text-align:center;line-height:1.7}
+.workspace #choose{display:inline;border:0;padding:0;background:none;color:var(--blue);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.workspace #choose:hover:enabled{color:#214ed3}
+.workspace #choose:disabled{opacity:.5;cursor:not-allowed}
+.workspace .dropzone .format-hint{font-size:13px;line-height:1.8;margin:20px 0 0;color:#586578;text-align:center}
+.workspace .format-hint span{font-size:12px}
+.workspace .privacy-note{padding:18px 0 0;border:0;background:none;font-size:12px;align-items:flex-start;line-height:1.8}
+.workspace .privacy-note svg{margin-top:4px}
+.work-sidebar{grid-column:2;grid-row:2;min-width:0;border-left:1px solid #edf0f5;display:flex;flex-direction:column}
+.workspace .queue-section{background:#fff;border:0;border-top:1px solid #edf0f5;padding:20px 0 0;margin-top:24px;min-width:0}
+.workspace .queue-heading{margin:0 0 14px}
+.workspace .queue-heading h2{font-size:16px}
+.workspace .queue-heading h2 span{border-radius:20px;min-width:24px;font-size:12px;padding:3px 7px;background:#e8edf5}
+.workspace .queue{max-height:360px;overflow:auto;scrollbar-gutter:stable}
+.workspace .empty{min-height:100px;padding:20px;border:0;border-radius:0;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.workspace .empty>svg,.workspace .empty p span{display:none}
+.workspace .empty p{font-size:14px;color:#586578}
+.workspace #message{font-size:12px;margin:12px 0 0;padding:12px 14px;border-radius:6px;line-height:1.8}
+.workspace .queue .file-row{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:14px 0;position:static}
+.workspace .queue .row-actions{position:static;display:flex;flex-direction:row;align-items:center;align-self:center}
+.workspace .queue .download{position:static;font-size:11px;padding:4px 7px}
+.workspace .queue .file-details{padding-bottom:0}
+.workspace .queue .file-row:not(:has(.download)) .file-details{padding-bottom:0}
+.workspace .queue .row-actions:has(.download){height:auto;justify-content:flex-end;flex-direction:row}
+.settings{background:#fff;border:0;padding:24px;min-width:0;display:block;color:var(--ink)}
+.settings #settings-form,.convert-mode .settings #settings-form,.svg-mode .settings #settings-form{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0}
+.settings fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}
+.settings legend{font-size:14px;font-weight:600;margin-bottom:10px;padding:0}
+.compression-options{display:grid;grid-template-columns:1fr 1fr;background:#f0f3f8;border-radius:8px;padding:4px;gap:4px}
+.compression-options label{position:relative;cursor:pointer;min-width:0}
+.compression-options input{position:absolute;opacity:0;width:1px;height:1px}
+.compression-options span{display:block;text-align:center;font-size:14px;padding:9px 4px;color:#586578;border-radius:5px;border:1px solid transparent}
+.compression-options input:checked+span{background:#fff;border-color:#dbe2ef;color:var(--blue);font-weight:600}
+.compression-options input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.compression-options input:disabled+span{opacity:.6;cursor:not-allowed}
+.settings .target-group,.settings .constraints-group,.settings #quality-settings{width:100%;padding:0;min-width:0;max-width:none;border:0}
+/* Reserve the larger intrinsic panel so changing compression methods does not move the action. */
+.settings .compression-fields{display:grid;min-width:0}
+.settings .compression-fields>div{grid-area:1/1;align-self:start}
+.workspace:not(.convert-mode):not(.svg-mode) .compression-fields>[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+.settings .constraints-group{margin-bottom:20px}
+.settings #output-field{margin:0}
+.settings .field-label,.settings .target-group .field-label,.settings .constraints-group .field-label{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-size:14px;line-height:1.5;font-weight:600;color:var(--ink);margin:0 0 10px;max-width:none}
+.settings .field-label span{font-size:12px;font-weight:400;color:var(--muted)}
+.settings .target-controls{display:flex;flex-direction:column;gap:12px;max-width:none}
+.settings .target-controls .size-input{width:100%;max-width:none;min-width:0;height:54px;display:flex;align-items:center;border:1px solid #dbe2ef;border-radius:10px;margin:0;background:#fff}
+.settings .size-input:focus-within,.settings .svg-width-row:focus-within{outline:0;border-color:#dbe2ef}
+.settings .size-input input{font-size:23px;color:var(--ink);min-width:0;width:100%;line-height:1.3;padding:11px 14px;letter-spacing:-.02em;margin:0}
+.settings .size-input input:focus-visible,.settings .svg-width-row input:focus-visible{outline:0}
+.settings .size-input select{height:52px;min-width:70px;border:0;border-left:1px solid #edf0f5;border-radius:0;margin:0;font-size:14px;color:var(--ink);padding:0 30px 0 14px;background-position:right 10px center}
+.settings .presets{display:flex;gap:8px;margin:0;max-width:none}
+.settings .presets button{flex:1;min-width:0;height:44px;border:1px solid #dbe2ef;border-radius:9px;color:var(--ink);background:#fff;font-size:14px;padding:0 4px;white-space:nowrap}
+.settings .presets button.selected{border-color:#90a5fc;background:#eef1ff;color:var(--blue);font-weight:600}
+.settings .presets button:hover:enabled{border-color:#90a5fc;background:#f3f5ff}
+.settings .full-select{width:100%;height:48px;font-size:14px;color:var(--ink);background-color:#fff;border-color:#dbe2ef;border-radius:8px;margin:0}
+.settings #output-note{display:block;font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.8;max-width:none}
+.settings #compression-level{height:54px;border-radius:10px}
+.settings .quality-note{font-size:12px;line-height:1.8;color:var(--muted);margin:10px 0 0}
+.settings .settings-summary{margin:20px 0 16px;padding:0;border:0}
+.settings .preserve{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;gap:10px;border:0;padding:0;margin:0;color:#445167;font-size:13px;line-height:1.8;max-width:none}
+.settings .preserve>svg{width:18px;height:18px;color:var(--blue);flex-shrink:0;margin:2px 0 0}
+.settings #svg-summary{font-size:13px;color:#445167;margin:0;line-height:1.8}
+.settings #svg-summary p{font:inherit;color:inherit;margin:0}
+.settings #svg-summary p+p{margin-top:0}
+.settings .process-group{display:flex;flex-direction:column;gap:0;padding:0;align-self:stretch;min-width:0}
+.settings .process-group .start{width:100%;max-width:none;min-height:52px;height:52px;font-size:16px;border-radius:10px;margin:0;padding:12px}
+.settings .start:disabled{background:#b4c0f1;color:#24365d;opacity:1;box-shadow:none}
+.settings .start>svg{display:none}
+.settings .ready-hint{font-size:12px;color:var(--muted);line-height:1.8;text-align:center;margin:0 0 8px}
+.settings .process-group .cancel{font-size:13px;padding:8px;margin:5px auto 0}
+.settings .processing-help{margin-top:10px}
+.settings .settings-details{margin:0}
+.settings .settings-details>h3{font-size:12px;font-weight:400;line-height:1.5;color:var(--muted);margin:0;padding:0}
+.settings .settings-explanation{border-top:1px solid #edf0f5;padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:6px}
+.settings .notice{display:flex;gap:8px;margin:0;padding:0;align-items:flex-start}
+.settings .notice>svg{width:15px;height:15px;color:var(--muted);margin-top:3px;display:block}
+.settings .notice p{font-size:12px;color:var(--muted);line-height:1.8;margin:0}
+.settings .notice p>span{display:block;font-size:12px;line-height:1.5;margin-top:0;max-width:none}
+.settings .engine-note,.settings .unit-note{font-size:12px;line-height:1.8;color:var(--muted);margin:0;text-align:left}
+.settings .svg-settings{display:flex;flex-direction:column;gap:16px;border:0;max-width:none}
+.settings .svg-width-row{display:flex;align-items:center;gap:8px;height:48px;border:1px solid #dbe2ef;border-radius:8px;padding:0 12px;background:#fff}
+.settings .svg-width-row input{font-size:20px;color:var(--ink);min-width:0;padding:8px 0}
+.settings .svg-width-row span{font-size:13px;color:var(--muted)}
+.settings .svg-output-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+.settings .svg-output-options label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:10px}
+.settings .svg-output-options select{height:48px;font-size:14px;color:var(--ink);background-color:#fff;border-color:#dbe2ef;border-radius:8px}
+.settings .svg-settings .field-note{font-size:12px;line-height:1.8;color:var(--muted);margin:0;max-width:none}
+@media(max-width:1100px){
+ .workspace{grid-template-columns:minmax(0,1fr) 350px}
+ .workspace>.work-area{padding:24px}
+ .workspace .dropzone h2{font-size:21px}
+ .workspace .format-hint span{display:block;border:0;margin:7px 0 0;padding:0}
+}
+@media(max-width:850px){
+ .workspace{grid-template-columns:minmax(0,1fr) 320px}
+ .workspace>.work-area{padding:20px}
+ .settings{padding:20px}
+ .workspace .dropzone{padding:24px 14px}
+ .workspace .dropzone h2{font-size:19px}
+}
+@media(max-width:720px){
+ .workspace{grid-template-columns:minmax(0,1fr);border-radius:14px}
+ .workspace>.tool-tabs{padding:0 18px;height:60px;gap:20px}
+ .workspace>.work-area{grid-column:1;grid-row:2;padding:20px}
+ .workspace .workspace-body{min-height:200px}
+ .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:200px;padding:24px 14px}
+ .workspace .dropzone h2{font-size:20px}
+ .workspace .privacy-note{font-size:11px;padding-top:14px}
+ .work-sidebar{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #edf0f5}
+ .workspace .queue{max-height:300px}
+ .workspace .empty{min-height:80px}
+ .settings{padding:20px}
+ .workspace .queue-section{padding:20px 0 0}
+ .workspace .queue-heading h2{font-size:15px}
+ .workspace .queue .file-row{grid-template-columns:34px minmax(0,1fr);gap:8px 10px}
+ .workspace .queue .row-actions{grid-column:2;justify-content:flex-end}
+ .workspace .dropzone .format-hint{font-size:12px}
+ .workspace .format-hint span{font-size:11px}
+ .workspace .svg-url-form>div{flex-wrap:wrap}
+ .workspace .svg-url-form input{flex-basis:100%}
+}
+
+.batch-download{padding-top:16px;border-top:1px solid #e3e8f1;margin-top:12px}
+#download-zip{width:auto;min-height:44px;border:1px solid #bdccf8;background:#edf2ff;color:#244ebf;font-size:14px;border-radius:8px;padding:10px 12px}
+#download-zip:hover:enabled{background:#dfe8ff}
+#download-zip:disabled{opacity:.6}
+#zip-status{font-size:12px;color:var(--muted);line-height:1.8;margin:8px 0 0;overflow-wrap:anywhere}
+#zip-status:empty{display:none}
+
+/* Desktop workbench keeps its frame; only the list and settings may scroll. */
+@media(min-width:721px){
+ header,main,footer{max-width:1120px;width:calc(100% - 48px);margin-left:auto;margin-right:auto}
+ header{height:80px}
+ .intro{padding:24px 0;align-items:center}
+ .intro h1{font-size:36px;line-height:1.35}
+ .intro h1 br{display:none}
+ .intro-aside{display:none}
+ .workspace{height:clamp(560px,calc(100dvh - 300px),660px);grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr)}
+ .workspace>.tool-tabs{height:56px;padding:0 28px}
+ .workspace>.work-area{min-height:0;padding:24px 28px;overflow:hidden}
+ .workspace .workspace-body{flex:0 0 auto;min-height:0;max-height:45%;overflow:auto}
+ .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:168px;padding:16px 18px;border-radius:10px}
+ .workspace .upload-icon{width:28px;height:28px;margin-bottom:20px}
+ .workspace .upload-icon svg{width:26px;height:26px}
+ .workspace .dropzone h2{font-size:20px;line-height:1.5}
+ .workspace .dropzone .format-hint{font-size:12px;line-height:1.8;margin-top:20px}
+ .workspace .format-hint span{font-size:11px}
+ .workspace .privacy-note{display:none}
+ .work-sidebar{min-height:0;overflow:auto;overscroll-behavior:contain;background:#fbfcff}
+ .settings{flex:0 0 auto;background:transparent;padding:28px 24px}
+ .workspace .queue-section{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding-top:0;margin-top:20px;border:0;overflow:hidden}
+ .workspace .queue-heading{flex:0 0 auto;margin:0 0 12px}
+ .workspace .queue-heading h2{font-size:14px}
+ .workspace .queue{flex:1 1 0;min-height:60px;max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid #e3e8f1;border-radius:8px;padding:0 12px;scroll-padding:12px}
+ .workspace .queue .file-row{padding:10px 0}
+ .workspace .queue .file-row:last-child{border-bottom:0}
+ .workspace .queue .file-row.queued .file-status{display:none}
+ .workspace .queue .empty{height:100%;min-height:60px}
+ .workspace #message{flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
+ .batch-download{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-top:10px;padding-top:10px}
+ #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
+ #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
+ footer{padding:18px 0 22px}
+}
+@media(min-width:721px) and (max-width:900px){
+ .workspace{grid-template-columns:minmax(0,1fr) 290px}
+ .workspace>.work-area{padding:20px}
+ .settings{padding:24px 18px}
+ .workspace .dropzone h2{font-size:18px}
+}
+@media(min-width:721px){
+ .workspace.svg-mode .dropzone{align-self:flex-start}
+}
+
+/* Footer rests at the viewport bottom on short pages, after content on long pages. */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header,footer{flex:0 0 auto}
+header .private{margin-left:auto}
+main{flex:1 0 auto;margin-top:0;margin-bottom:0}
+footer{margin-top:24px;margin-bottom:0}
+
+/* Pointer focus keeps ordinary field borders; keyboard focus has one thin ring. */
+.settings :is(input,select):focus{outline:0;box-shadow:none}
+html.keyboard-navigation .settings :is(.size-input,.svg-width-row):focus-within{outline:2px solid var(--blue);outline-offset:2px}
+html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var(--blue);outline-offset:2px}
+.compression-options input:focus-visible+span{outline-width:2px}
+
+.workspace .dropzone{cursor:pointer}
+.workspace .dropzone:hover:not(.is-busy){background:#f4f6fb;border-color:#aebed8}
+.workspace .dropzone.is-busy,.workspace .dropzone .svg-url-form{cursor:default}
+@media(max-width:720px){.intro{padding:24px 0}}
+
+/* Allocate the desktop viewport once, instead of adding independent minimum heights. */
+@media(min-width:721px){
+ html{height:100%;overflow:hidden;overscroll-behavior:none}
+ body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+ main{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+ .intro{flex:0 0 auto}
+ .workspace{flex:1 1 0;height:auto;min-height:0}
+ .workspace>.work-area{overflow-y:auto;overscroll-behavior:contain}
+ .workspace .queue-section{flex:1 0 128px;min-height:128px}
+ .workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:190px;min-height:190px}
+ footer{margin-top:16px;padding:16px 0}
+}
+@media(min-width:721px) and (max-height:740px){
+ header{height:64px}
+ .intro{padding:24px 0}
+ .intro h1{font-size:30px}
+ .workspace{grid-template-rows:48px minmax(0,1fr)}
+ .workspace>.tool-tabs{height:48px}
+ .workspace>.work-area{padding:16px 20px}
+ .workspace .queue-section{margin-top:14px}
+ footer{margin-top:12px;padding:12px 0}
+}
+/* One field scale across compression, video and SVG settings. */
+.workspace .settings :is(.size-input input,.size-input select,.full-select,.svg-width-row input,.svg-width-row span,.svg-output-options select){font-size:16px;font-family:inherit;letter-spacing:normal}
+.workspace .settings :is(.full-select,.svg-width-row,.svg-output-options select){height:54px;border-radius:10px}
+.workspace .settings .svg-width-row input::placeholder{font-size:16px}
+.workspace.svg-mode .workspace-body{flex-direction:column;max-height:none;overflow:visible}
+.workspace.svg-mode .svg-url-form{width:100%;max-width:none;margin:14px 0 0;padding:0;border:0;cursor:default}
+.workspace.svg-mode .svg-url-form label{font-size:14px;margin-bottom:8px}
+.workspace.svg-mode .svg-url-form p{font-size:12px;line-height:1.6;margin-top:8px}
+@media(min-width:721px){
+ .workspace .dropzone,.workspace.svg-mode .dropzone{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 14px;min-height:104px;padding:16px 20px;align-content:center;justify-items:start}
+ .workspace .upload-icon{grid-column:1;grid-row:1/3;margin:0;align-self:center}
+ .workspace .dropzone h2{grid-column:2;text-align:left;font-size:20px}
+ .workspace .dropzone .format-hint{grid-column:2;margin:0;text-align:left}
+ .workspace.svg-mode .svg-url-form input,.workspace.svg-mode .svg-url-form button{min-height:44px;height:44px;font-size:14px}
+ .workspace.svg-mode .svg-url-form input{min-width:0}
+ .workspace.svg-mode .svg-url-form #load-svg-url{flex:0 0 120px;width:120px;padding-inline:20px}
+}
+
+/* Shared label hierarchy, including the legacy ID-scoped video label. */
+.workspace .settings :is(legend,.field-label,.svg-output-options label),
+.workspace .settings #output-field>.field-label{font-size:14px;font-weight:600;line-height:1.5;color:var(--ink);margin:0 0 10px;padding:0}
+.workspace .settings :is(.size-input,.svg-width-row,.full-select,.svg-output-options select){border-color:#dbe2ef;border-radius:10px}
+/* Browser modifier shortcuts must not turn pointer focus into a blue box. */
+html:not(.keyboard-navigation) :is(button,a,input,select,summary):focus-visible{outline:none;box-shadow:none}
+html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-4px;border-radius:4px}
+
+@media(min-width:721px) and (max-width:1100px){
+ .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:132px}
+ .workspace .dropzone .format-hint span{text-align:left}
+}
+
+/* A fixed upload frame and a shared action baseline across processing modes. */
+.intro h1,.intro h1 span{letter-spacing:1px}
+.workspace .dropzone h2,.workspace .dropzone h2 #choose{letter-spacing:1px}
+.workspace .settings .start.is-empty:disabled{background:#9a9ea4;color:#fff}
+.workspace .settings #output[hidden]{display:none!important}
+html.keyboard-navigation .compression-options input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+html:not(.keyboard-navigation) .compression-options input:focus-visible+span{outline:none}
+.workspace .settings-controls{display:flex;flex-direction:column;min-height:280px}
+/* Desktop action baseline is a shared fixed track, not a minimum that grows per mode. */
+@media(min-width:721px){
+ .workspace .settings-controls{height:300px;min-height:300px;flex:none}
+ .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:12px}
+ .workspace .settings .settings-summary{margin-bottom:12px}
+ .workspace .settings .target-controls{gap:8px}
+ .workspace .settings .presets button{height:40px}
+}
+.workspace:not(.convert-mode) .settings #output-note{display:none}
+.workspace .settings .processing-help #output-note{margin:0}
+.workspace .settings #output-field .compression-options span{font-size:14px}
+.workspace .settings-controls>.settings-summary{margin-top:auto;padding-top:12px}
+@media(min-width:721px){
+ .workspace .workspace-body{max-height:none;overflow:visible}
+ .workspace .dropzone,.workspace.svg-mode .dropzone{height:150px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:14px 18px}
+ .workspace .upload-icon{margin:0 0 12px;width:28px;height:28px}
+ .workspace .dropzone h2{font-size:20px;line-height:1.5;text-align:center}
+ .workspace .dropzone .format-hint{margin:12px 0 0;text-align:center}
+ .workspace .dropzone .format-hint span{display:inline;margin-left:12px;padding-left:12px;border-left:1px solid #c5cdda;text-align:center}
+ .workspace>.tool-tabs{gap:24px}
+}
+.psd-mode>.work-area,.psd-mode>.work-sidebar{display:none}
+.psd-panel{grid-column:1/-1;grid-row:2;min-height:0;overflow:auto;padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.psd-intro>svg{width:32px;height:32px;color:var(--blue);margin-bottom:20px}
+.psd-panel h2{font-size:24px;line-height:1.5;margin:0 0 12px}
+.psd-status{display:inline-block;background:#edf0f5;color:#586578;font-size:12px;padding:4px 10px;border-radius:4px}
+.psd-intro p{font-size:14px;line-height:1.9;color:var(--muted);max-width:36em;margin:20px 0 0}
+.psd-requirements h3{font-size:14px;font-weight:600;margin:0 0 12px}
+.psd-requirements dt{font-size:14px}
+.psd-requirements dd{font-size:13px;line-height:1.8}
+@media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}.psd-panel{gap:32px;padding:28px}}
+@media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.psd-panel{grid-template-columns:1fr;gap:32px;padding:24px}.workspace .settings-controls{min-height:280px}}
+
+/* Keep desktop viewport fixed; compact always-visible help without clipping content. */
+.settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
+@media(min-width:721px){
+ .workspace .settings{padding-block:16px}
+ .workspace .settings-controls{height:260px;min-height:260px}
+ .workspace .settings-controls>.settings-summary{padding-top:8px;margin-bottom:10px}
+ .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:8px}
+ .workspace .settings .compression-options span{padding-block:6px}
+ .workspace .settings .target-controls{gap:6px}
+ .workspace .settings .presets button{height:36px}
+ .workspace .settings .processing-help{margin-top:8px}
+ .workspace .settings .settings-explanation{gap:4px;margin-top:4px;padding-top:6px}
+ .workspace .settings .settings-explanation .notice p>span{display:inline;margin-left:0}
+ .workspace .settings .settings-explanation .notice p>span::before{content:"，"}
+ .workspace .settings .settings-explanation .notice{gap:6px}
+ .workspace .settings .settings-explanation .notice>svg{display:none}
+ .workspace .work-sidebar{overflow-y:auto;overscroll-behavior:contain}
+}
+@media(min-width:721px) and (max-height:740px){
+ .workspace .settings{padding-block:10px}
+ .workspace .settings-controls{height:250px;min-height:250px}
+ .workspace .settings .process-group .start{height:46px;min-height:46px}
+ .workspace .settings .settings-explanation{gap:3px;padding-top:4px;margin-top:3px}
+}
