@@ -99,3 +99,7 @@ CI 24/24 通過，GitHub Pages 部署成功（24ffa822e806a7ed47ef4c0edb9afbed42
 
 ### P1 V12.0（2026-12-10）
 使用者確認進入P1。V11.5 與正式站保持不變。獨立 public/psd-lab-v120.html commit 27f626a419d38f413b6907bb2db9dfa0fa5dc022：依每個原始通道壓縮密度與縮放後像素量估計低/中/高容量、固定全域資料量不隨比例縮小；範圍為啟發式，非統計信賴區間或保證，不能直接等同實體磁碟需求。配額檢查至少容納固定資料；每64MiB輸出抽樣瀏覽器quota usage，可能不反映未提交的 writable 暫存、其他分頁或實體峰值。新增只列 direct-UUID.psb 的手動暫存清單、個別確認刪除、保護本分頁目前輸出；跨分頁仍靠使用者確認，未實作鎖。深度縮小維持關閉、未進入此階段；後續需獨立測試。新增估算及清單測試，CI/部署尚待確認。網址 https://athcaga1225.github.io/media-press/psd-lab-v120.html?v=12.0 。
+
+
+### P1 V12.1（2026-12-10）
+V12.0 CI及部署失敗（c42e47669fce3c2de57e5cf1e04a9cb894faefc2），原因 estimatePSBSize/inspectLabStorage 誤置於另一函式的區域作用域，CI ReferenceError；67fa78fd4156b5117170a45968f3ae0fc1943218 已移至頂層，未聲稱修復後CI通過。獨立 V12.1 public/psd-lab-v121.html commit 3c468011497d33c8cd3987598229ffbded3899c6：Web Locks 對單一輸出持有獨占鎖（寫入至下載/清理），跨分頁刪除需取得同鎖，不支援時禁用跨分頁刪除；舊版不持鎖，故需先關閉舊測試頁並完成下載。取消/失敗釋放鎖，配額抽樣降至每256MiB以降低額外開銷，固定資料下限檢查改善。新增模擬跨分頁鎖測試。V12.1 CI及部署尚待確認；真實瀏覽器鎖/效能與容量預估準度未測。尚未啟用深度縮小。V11.5及正式站不變。網址 https://athcaga1225.github.io/media-press/psd-lab-v121.html?v=12.1 。
