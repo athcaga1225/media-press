@@ -129,3 +129,5 @@ test('production panel IDs are unique and controller uses existing tab switcher'
 });
 
  test('production progress remains bounded and nondecreasing on a layered PSB',async()=>{const prod=await import('../src/psd-engine.js'),f=fixture({rle:true,mask:true}),m=await prod.analyze(f),d=disk(),p=[];const r=await prod.directPSB(f,m,{width:4,height:4},d,(_,n)=>p.push(n),150,0,{preserveAssets:true});assert.equal(p.at(-1),100);assert.ok(p.every((n,i)=>n>=0&&n<=100&&(!i||n>=p[i-1]-1e-8)));await r.cleanup()});
+
+test('production PSD queue uses reusable rows and multiple file input',()=>{const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8'),h=read('../index.html'),ui=read('../src/psd-ui.js');assert.match(h,/id="psd-file"[^>]*multiple/);assert.match(h,/id="psd-row-template"/);const parts=[...h.matchAll(/data-part="([^"]+)"/g)].map(m=>m[1]);for(const m of ui.matchAll(/(?:\.n|\bn)\('([^']+)'\)/g))assert.ok(parts.includes(m[1]),m[1]);assert.match(ui,/await run\(i,t,d\)/);assert.match(ui,/stopBatch=true/)});
