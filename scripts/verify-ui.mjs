@@ -101,6 +101,76 @@ try {
     assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
     await page.close();
   }
+  // Real Chromium OPFS with a deliberate write failure on the second queued file.
+  const queuePage = await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+  queuePage.setDefaultTimeout(15000);
+  await queuePage.addInitScript(()=>{
+    const original=FileSystemFileHandle.prototype.createWritable;
+    let jobs=0;
+    window.__quotaFault={enabled:true,failed:0};
+    FileSystemFileHandle.prototype.createWritable=async function(...args){
+      const writer=await original.apply(this,args);
+      if(!this.name.startsWith('direct-locked-'))return writer;
+      const job=++jobs,write=writer.write.bind(writer);
+      let writes=0;
+      writer.write=async function(data){
+        if(job===2&&++writes===2&&window.__quotaFault.enabled){
+          window.__quotaFault.failed++;
+          throw new DOMException('Injected browser write failure','QuotaExceededError');
+        }
+        return write(data);
+      };
+      return writer;
+    };
+  });
+  const be=(n,bytes=4)=>{const b=Buffer.alloc(bytes);if(bytes===8)b.writeBigUInt64BE(BigInt(n));else b.writeUIntBE(n,0,bytes);return b};
+  const cat=(...a)=>Buffer.concat(a),ascii=s=>Buffer.from(s,'ascii');
+  const raw=Buffer.from(Array.from({length:64},(_,i)=>i));
+  const plane=cat(be(0,2),raw),extra=cat(be(0),be(0),Buffer.from([1,76,0,0]));
+  const record=cat(be(0),be(0),be(8),be(8),be(3,2),...Array.from({length:3},(_,i)=>cat(be(i,2),be(plane.length,8))),ascii('8BIMnorm'),Buffer.from([255,0,0,0]),be(extra.length),extra);
+  let layers=cat(be(1,2),record,plane,plane,plane);if(layers.length%2)layers=cat(layers,Buffer.alloc(1));
+  const resources=cat(ascii('8BIM'),be(1005,2),be(0,2),be(16),be(72*65536),be(1,2),be(1,2),be(72*65536),be(1,2),be(1,2));
+  const header=cat(ascii('8BPS'),be(2,2),Buffer.alloc(6),be(3,2),be(8),be(8),be(8,2),be(3,2),be(0),be(resources.length),resources);
+  const section=cat(be(layers.length,8),layers,be(13),Buffer.alloc(13));
+  const fixture=cat(header,be(section.length,8),section,be(0,2),raw,raw,raw);
+  await queuePage.goto(url,{waitUntil:'load'});
+  await queuePage.waitForFunction(()=>Boolean(document.querySelector('#dropzone .upload-icon svg')));
+  await queuePage.locator('#psd-tab').click();
+  await queuePage.locator('#psd-file').setInputFiles(['first','second','third'].map(name=>({name:name+'.psb',mimeType:'application/octet-stream',buffer:fixture})));
+  await queuePage.waitForFunction(()=>!document.querySelector('#psd-start').disabled);
+  await queuePage.locator('#psd-percent').fill('50');
+  await queuePage.locator('#psd-start').click();
+  await queuePage.waitForFunction(()=>document.querySelector('#psd-message').textContent.includes('已暫停佇列')&&!document.querySelector('#psd-start').disabled);
+  const rows=queuePage.locator('#psd-items .psd-document');
+  assert.equal(await rows.count(),3);
+  assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
+  assert.match(await rows.nth(1).locator('[data-part="psd-source-info"]').textContent(),/QuotaExceededError/);
+  assert.match(await rows.nth(2).locator('[data-part="psd-source-info"]').textContent(),/等待處理/);
+  assert.equal(await queuePage.evaluate(()=>window.__quotaFault.failed),1);
+  const outputNames=()=>queuePage.evaluate(async()=>{
+    const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle('media-press-lab'),names=[];
+    for await(const [name] of dir.entries())if(name.startsWith('direct-locked-'))names.push(name);
+    return names;
+  });
+  assert.equal((await outputNames()).length,1,'failed output must be removed');
+  const downloaded=queuePage.waitForEvent('download');
+  await rows.nth(0).locator('[data-part="psd-download"]').click();
+  const download=await downloaded;
+  assert.equal(download.suggestedFilename(),'first-small.psb');
+  assert.equal(await download.failure(),null);
+  assert.equal((await outputNames()).length,1,'download must retain output until removal');
+  await rows.nth(0).locator('[data-part="psd-remove"]').click();
+  await queuePage.waitForFunction(()=>document.querySelectorAll('#psd-items .psd-document').length===2);
+  assert.equal((await outputNames()).length,0);
+  await queuePage.evaluate(()=>{window.__quotaFault.enabled=false});
+  await queuePage.locator('#psd-start').click();
+  await queuePage.waitForFunction(()=>document.querySelectorAll('#psd-items .psd-complete').length===2&&!document.querySelector('#psd-clear').disabled);
+  assert.equal((await outputNames()).length,2);
+  await queuePage.locator('#psd-clear').click();
+  await queuePage.waitForFunction(()=>document.querySelector('#psd-count').textContent==='0');
+  assert.equal((await outputNames()).length,0);
+  await queuePage.close();
+  process.stdout.write('Browser quota injection: queue pause, previous output download, cleanup and resume passed.\\n');
   process.stdout.write('Browser smoke: all four modes, fixed CTA, PSD units, help and viewport checks passed.\\n');
 } finally {
   await browser?.close();
