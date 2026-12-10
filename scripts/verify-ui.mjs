@@ -38,10 +38,12 @@ try {
     page.on('pageerror', error => runtimeErrors.push(error.message));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.locator('#compress-tab').waitFor();
+    // Initial HTML renders before Vite's module and event handlers are ready.
+    await page.waitForFunction(() => Boolean(document.querySelector('#dropzone .upload-icon svg')));
     const baseline = [];
     for (const [mode, selector] of modes) {
       await page.locator(`[data-mode="${mode}"]`).click();
-      assert.equal(await page.locator(`[data-mode="${mode}"]`).getAttribute('aria-selected'), 'true');
+      assert.equal(await page.locator(`[data-mode="${mode}"]`).getAttribute('aria-selected'), 'true', `${mode} did not activate at ${viewport.width}x${viewport.height}`);
       const button = await bounds(page, selector);
       const sidebar = await bounds(page, mode === 'psd' ? '.psd-sidebar' : '.work-sidebar:not(.psd-sidebar)');
       assert.ok(button.x >= sidebar.x - 2 && button.x + button.width <= sidebar.x + sidebar.width + 2, `${mode} CTA horizontal overflow at ${viewport.width}x${viewport.height}`);
