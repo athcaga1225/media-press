@@ -2,7 +2,7 @@ import {analyze,dimensions,estimatePSBSize,scanLarge,cachedSource,directPSB,proc
 const $=id=>document.getElementById(id);
 let file=null,meta=null,scan=null,busy=false,loading=false,unit='percent',axis='width',root=null,output=null,url=null,seq=0;
 const mb=n=>(n/1e6).toFixed(2)+' MB',fmt=n=>String(Math.round(n*1e8)/1e8);
-const msg=s=>{$('psd-message').textContent=s};
+const msg=s=>{const n=$('psd-message');n.textContent=s;n.hidden=!s};
 function target(){return dimensions(meta,+$('psd-'+(unit==='percent'?'percent':axis)).value,unit,unit==='percent'?'width':axis,+$('psd-dpi').value)}
 function allowed(t){return !!(meta&&t&&t.width<=meta.width&&t.height<=meta.height&&meta.depth===8&&meta.mode===3&&meta.channels===3&&!meta.globalWarnings.length&&(meta.format==='PSB'?root:meta.size<=128*1024*1024&&meta.width*meta.height<=Math.floor(32000000/3)))}
 export const psdBusy=()=>busy||loading;
