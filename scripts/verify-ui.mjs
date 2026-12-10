@@ -41,7 +41,7 @@ try {
   process.stdout.write('Preview entry: ' + JSON.stringify({ scriptPath, status: moduleResponse.status, type: moduleType, bytes: moduleText.length }) + '\\n');
   if (!moduleResponse.ok || !moduleType.includes('javascript')) throw Error('Preview JS asset not served as JavaScript');
   browser = await chromium.launch({ headless: true });
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
     const page = await browser.newPage({ viewport });
     page.setDefaultTimeout(6000);
     const runtimeErrors = [];
@@ -56,6 +56,14 @@ try {
       const scripts = await page.locator('script[src]').evaluateAll(nodes => nodes.map(n => n.src));
       throw Error('Client did not start: ' + JSON.stringify({ scripts, runtimeErrors, failedRequests }));
     });
+    assert.equal(await page.locator('.intro-aside').isVisible(), false, 'Outdated introduction must stay hidden');
+    const hero = await page.locator('.intro h1').evaluate(el => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      return { lineBreak: getComputedStyle(el.querySelector('br')).display, spread: Math.max(...rects.map(r=>r.top))-Math.min(...rects.map(r=>r.top)), width: el.clientWidth, scrollWidth: el.scrollWidth };
+    });
+    assert.equal(hero.lineBreak, 'none');
+    assert.ok(hero.spread < 3 && hero.scrollWidth <= hero.width + 2, 'Hero must fit on one line: '+JSON.stringify(hero));
     const baseline = [];
     for (const [mode, selector] of modes) {
       process.stdout.write('Checking ' + JSON.stringify({ viewport, mode }) + '\\n');
