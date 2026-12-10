@@ -237,3 +237,7 @@ V24 固定捲軸套用到右欄後，影片轉檔顯示接近全高的捲軸。�
 
 ### PSD 完成列對齊與 X 修正
 使用者 V24 截圖中容量/尺寸/時間不在同一基線，且有不必要底線。確認 style.css 全域 dl>div padding:18px 0、border-bottom 及 first-child padding-top:0 造成差異，已在 PSD 結果區明確重置。dt/dd 統一12px/1.5。PSD 批次模板使用原生 SVG X，避免 clone 後未執行 Lucide createIcons 而無圖示。共用下載CTA仍為V27 36px/13px。不修改引擎；部署及實際畫面待確認。
+
+
+### PSD 完成提示精簡
+依使用者指定，完成列僅顯示「部分圖層效果可能有差異，請於 Photoshop 確認。」灰色文字，移除展開元件及技術細項；引擎相容性判斷與警告資料維持不變。部署及畫面待確認。
