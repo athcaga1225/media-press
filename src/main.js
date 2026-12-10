@@ -62,7 +62,8 @@ function updateCompressionSettings() {
   sync();
 }
 function release(item) { URL.revokeObjectURL(item.url); if (item.resultUrl) URL.revokeObjectURL(item.resultUrl); }
-function setMode(next) {
+function fadeSettings(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const n=document.querySelector(mode==='psd'?'.psd-sidebar .settings-controls':'.work-sidebar:not(.psd-sidebar) .settings-controls');if(!n)return;n.classList.remove('setting-state-in');void n.offsetWidth;n.classList.add('setting-state-in');n.addEventListener('animationend',()=>n.classList.remove('setting-state-in'),{once:true})}
+function setMode(next,animate=true) {
   if (busy || psdBusy() || next === mode) return;
   saveMode();mode = next; fileFeedback('');
   $('.workspace').classList.toggle('psd-mode', mode === 'psd');
@@ -70,7 +71,7 @@ function setMode(next) {
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳SVG至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
   files = modeFiles.get(next)||[];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
-  if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); return; }
+  if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); if(animate)fadeSettings(); return; }
   if (mode === 'compress' || mode === 'convert') {
     $('#unit').value = '1000';
     $('#target').value = mode === 'compress' ? '150' : '400';
@@ -88,7 +89,7 @@ function setMode(next) {
   $('.preserve').hidden = mode === 'svg';
   $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? '各檔案保留原始格式。' : '動畫輸出不含音訊。';
-  restoreMode();message(''); updateCompressionSettings(); render();
+  restoreMode();message(''); updateCompressionSettings(); render(); if(animate)fadeSettings();
 }
 function render() {
   if (!packing) $('#zip-status').textContent = '';
@@ -151,7 +152,7 @@ $('#clear').onclick = () => { files.forEach(release); files = []; fileFeedback('
 for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { $('#unit').value = '1000'; $('#target').value = b.dataset.size; updatePresets(); };
 function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); }
 $('#target').oninput = $('#unit').onchange = updatePresets;
-for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); };
+for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); fadeSettings(); };
 $('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('正在停止處理。已完成的檔案仍可下載。');if(activeItem)render(); } };
 $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
@@ -204,8 +205,8 @@ $('#output-field').hidden = true;
 updateCompressionSettings();
 render();
 
-if (location.hash === '#svg') setMode('svg');
-if (location.hash === '#psd') setMode('psd');
+if (location.hash === '#svg') setMode('svg',false);
+if (location.hash === '#psd') setMode('psd',false);
 
 
 $('#download-zip').onclick = async () => {
