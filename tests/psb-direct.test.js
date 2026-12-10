@@ -127,3 +127,5 @@ test('production panel IDs are unique and controller uses existing tab switcher'
  for(const m of ui.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(m[1]),m[1]);
  assert.ok(h.includes('id="psd-panel" class="psd-panel" hidden'));assert.ok(main.includes('psdBusy()'));assert.ok(!ui.includes("location.href='../'"));
 });
+
+ test('production progress remains bounded and nondecreasing on a layered PSB',async()=>{const prod=await import('../src/psd-engine.js'),f=fixture({rle:true,mask:true}),m=await prod.analyze(f),d=disk(),p=[];const r=await prod.directPSB(f,m,{width:4,height:4},d,(_,n)=>p.push(n),150,0,{preserveAssets:true});assert.equal(p.at(-1),100);assert.ok(p.every((n,i)=>n>=0&&n<=100&&(!i||n>=p[i-1]-1e-8)));await r.cleanup()});
