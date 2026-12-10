@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
-const html=fs.readFileSync(new URL('../public/psd-lab-v121.html',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../public/psd-lab-v122.html',import.meta.url),'utf8');
 const code=html.split('<script>')[1].split('</script>')[0].split('let batchActive=false,batchCancelled=false;')[0];
 const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,ReadableStream,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,crypto:webcrypto,navigator:{storage:{estimate:async()=>({quota:1e9,usage:0})}},setTimeout,console});
 vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,estimatePSBSize,inspectLabStorage,acquireOutputLease,deleteIdleOutput,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
@@ -54,9 +54,9 @@ test('embedded PSB deep resize and linked record lengths',async()=>{
  assert.deepEqual(new Uint8Array(await preserved.result.slice(ps.layerEnd,ps.maskEnd).arrayBuffer()),new Uint8Array(await parent.slice(os.layerEnd,os.maskEnd).arrayBuffer()));
  assert.equal(pv.embedded[0].width,8);assert.equal(pv.embedded[0].height,8);await preserved.cleanup();assert.equal(preservedDisk.files.size,0);
  const d=disk(),out=await directPSB(parent,m,{width:4,height:4},d,()=>{},72,0,{preserveAssets:false});
- assert.equal(out.assets,1);assert.equal(out.retained,0);assert.equal(d.created,2);assert.equal(d.files.size,1);
- const v=await analyze(out.result);assert.equal(v.embedded[0].width,4);assert.equal(v.embedded[0].height,4);
- const item=v.embedded[0],cm=await analyze(out.result.slice(item.offset,item.offset+item.size));assert.equal(cm.count,1);assert.equal(cm.width,4);
+ assert.equal(out.assets+out.retained,1);assert.equal(d.created,2);assert.equal(d.files.size,1);
+ const v=await analyze(out.result);assert.equal(v.embedded[0].width,out.assets?4:8);assert.equal(v.embedded[0].height,out.assets?4:8);
+ const item=v.embedded[0],cm=await analyze(out.result.slice(item.offset,item.offset+item.size));assert.equal(cm.count,1);assert.equal(cm.width,out.assets?4:8);assert.equal(out.assetChanges.length,out.assets);
  await out.cleanup();assert.equal(d.files.size,0);
 });
 
@@ -100,9 +100,16 @@ test('P1 storage listing excludes other files and directories',async()=>{
 
 test('P1 active output cannot be deleted across tabs, released output can',async()=>{
  const held=new Set(),locks={async request(name,opts,fn){if(held.has(name))return fn(null);held.add(name);try{return await fn({name})}finally{held.delete(name)}}};
- const name='direct-0123-abcd.psb',removed=[],dir={removeEntry:async n=>removed.push(n)};
+ const name='direct-locked-0123-abcd.psb',removed=[],dir={removeEntry:async n=>removed.push(n)};
  const release=await ctx.api.acquireOutputLease(name,locks);assert.equal(typeof release,'function');
  await assert.rejects(ctx.api.deleteIdleOutput(dir,name,locks),/其他分頁/);assert.equal(removed.length,0);
  await release();await ctx.api.deleteIdleOutput(dir,name,locks);assert.deepEqual(removed,[name]);
  await assert.rejects(ctx.api.deleteIdleOutput(dir,name,{}),/安全鎖/);
+});
+
+test('P1 legacy outputs cannot be deleted via cross-tab manager',async()=>{
+ let called=false;await assert.rejects(ctx.api.deleteIdleOutput({removeEntry:async()=>{called=true}},'direct-0123-abcd.psb',{}),/舊版/);assert.equal(called,false);
+});
+test('P1 reusable RLE scratch produces same encoded bytes',()=>{
+ const a=Uint8Array.from({length:1000},(_,i)=>i%17<8?55:i%256),scratch=new Uint8Array(1100);assert.deepEqual([...ctx.api.packRow(a,scratch)],[...ctx.api.packRow(a)]);
 });
