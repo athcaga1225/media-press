@@ -9,17 +9,17 @@ const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,
 vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
 const {analyze,directPSB,scanLarge,cachedSource,decode,be,cat,ascii,dv}=ctx.api;
 function disk(){const files=new Map();let peak=0,created=0;const dir={async getFileHandle(name,opts={}){if(!files.has(name)){assert.ok(opts.create);files.set(name,new Uint8Array());created++}return {async getFile(){return new Blob([files.get(name)])},async createWritable(){let pos=0;return {async write(arg){const a=arg.type==='write'?arg.data:arg;if(arg.type==='write')pos=arg.position;let old=files.get(name),n=new Uint8Array(Math.max(old.length,pos+a.length));n.set(old);n.set(a,pos);pos+=a.length;files.set(name,n);peak=Math.max(peak,[...files.values()].reduce((s,x)=>s+x.length,0))},async seek(p){pos=p},async close(){},async abort(){}}}}},async removeEntry(n){files.delete(n)}};return {getDirectoryHandle:async()=>dir,files,get peak(){return peak},get created(){return created}}}
-function fixture({psb=true,rle=false,mask=false}={}){
+function fixture({psb=true,rle=false,mask=false,extraTags=[],globalTags=[]}={}){
  const ls=psb?8:4,w=8,h=8,raw=Uint8Array.from({length:w*h},(_,i)=>i),maskRaw=new Uint8Array(w*h).fill(128);
  const plane=a=>rle?cat(be(1,2),...Array.from({length:h},()=>be(w+1,ls/2)),...Array.from({length:h},(_,y)=>cat(Uint8Array.of(w-1),a.slice(y*w,(y+1)*w)))):cat(be(0,2),a);
  const planes=[plane(raw),plane(raw),plane(raw),...(mask?[plane(maskRaw)]:[])];
  const bounds=cat(be(0),be(0),be(h),be(w));const maskData=mask?cat(bounds,Uint8Array.of(0,0,0,0)):new Uint8Array();
- const extra=cat(be(maskData.length),maskData,be(0),Uint8Array.of(1,76,0,0));
+ const extra=cat(be(maskData.length),maskData,be(0),Uint8Array.of(1,76,0,0),...extraTags);
  const record=cat(bounds,be(planes.length,2),...planes.flatMap((a,i)=>[be(i===3?-2:i,2),be(a.length,ls)]),ascii('8BIMnorm'),Uint8Array.of(255,0,0,0),be(extra.length),extra);
  let li=cat(be(1,2),record,...planes);if(li.length%2)li=cat(li,Uint8Array.of(0));
  const res=cat(ascii('8BIM'),be(1005,2),be(0,2),be(16),be(72*65536),be(1,2),be(1,2),be(72*65536),be(1,2),be(1,2));
  const header=cat(ascii('8BPS'),be(psb?2:1,2),new Uint8Array(6),be(3,2),be(h),be(w),be(8,2),be(3,2),be(0),be(res.length),res);
- const global=psb?cat(be(13),new Uint8Array(13)):be(0);const section=cat(be(li.length,ls),li,global);
+ const global=psb?cat(be(13),new Uint8Array(13)):be(0);const section=cat(be(li.length,ls),li,global,...globalTags);
  const merged=rle?cat(be(1,2),...Array.from({length:3*h},()=>be(w+1,ls/2)),...Array.from({length:3*h},(_,y)=>cat(Uint8Array.of(w-1),raw.slice(y%h*w,(y%h+1)*w)))):cat(be(0,2),raw,raw,raw);
  return new Blob([header,be(section.length,ls),section,merged]);
 }
@@ -34,3 +34,23 @@ for(const rle of [false,true])test('direct PSB '+(rle?'RLE':'RAW')+' input, ZIP 
 });
 test('cancel removes output',async()=>{const input=fixture(),m=await analyze(input),d=disk();try{await assert.rejects(directPSB(input,m,{width:4,height:4},d,()=>{ctx.api.cancel()},72),/取消/);assert.equal(d.files.size,0)}finally{ctx.api.reset()}});
 test('small PSD regression',async()=>{const input=fixture({psb:false}),out=await ctx.api.processPSD(input,.5,72);assert.equal(out.width,4);assert.equal(out.height,4);assert.equal(out.stats.channels,3)});
+
+test('embedded PSB deep resize and linked record lengths',async()=>{
+ const child=fixture({rle:true}),childBytes=new Uint8Array(await child.arrayBuffer()),id=ascii('fixture-id');
+ const f64=n=>{const a=new Uint8Array(8);dv(a).setFloat64(0,n);return a};
+ const pair=(k,n)=>cat(ascii(k),f64(n));
+ const bounds=cat(pair('Top doub',0),pair('Leftdoub',0),pair('Btomdoub',8),pair('Rghtdoub',8));
+ const points=[0,0,8,0,8,8,0,8];
+ const legacy=cat(ascii('plcL'),be(3),Uint8Array.of(id.length),id,new Uint8Array(16),...points.map(f64),bounds);
+ const modern=cat(Uint8Array.from([...id].flatMap(c=>[0,c])),...['TrnfVlLs','nonAffineTransformVlLs'].map(k=>cat(ascii(k),be(8),...points.map(n=>cat(ascii('doub'),f64(n))))),bounds,pair('Wdthdoub',8),pair('Hghtdoub',8));
+ const tag=(k,a,ls=4)=>cat(ascii('8BIM'+k),be(a.length,ls),a,new Uint8Array((ls===8?4:2)-(a.length%(ls===8?4:2))=== (ls===8?4:2)?0:(ls===8?4:2)-a.length%(ls===8?4:2)));
+ const rec=cat(ascii('liFD'),be(1),Uint8Array.of(id.length),id,be(0),ascii('8BPB'),be(0),be(childBytes.length,8),Uint8Array.of(0),childBytes);
+ const linked=cat(be(rec.length,8),rec,new Uint8Array((4-rec.length%4)%4));
+ const parent=fixture({extraTags:[tag('PlLd',legacy),tag('SoLd',modern)],globalTags:[tag('lnk2',linked,8)]});
+ const m=await analyze(parent);assert.equal(m.embedded.length,1);assert.equal(m.embedded[0].width,8);
+ const d=disk(),out=await directPSB(parent,m,{width:4,height:4},d,()=>{},72);
+ assert.equal(out.assets,1);assert.equal(out.retained,0);assert.equal(d.created,2);assert.equal(d.files.size,1);
+ const v=await analyze(out.result);assert.equal(v.embedded[0].width,4);assert.equal(v.embedded[0].height,4);
+ const item=v.embedded[0],cm=await analyze(out.result.slice(item.offset,item.offset+item.size));assert.equal(cm.count,1);assert.equal(cm.width,4);
+ await out.cleanup();assert.equal(d.files.size,0);
+});
