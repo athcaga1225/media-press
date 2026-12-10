@@ -96,7 +96,7 @@ function render() {
   if (!files.length) {
     const empty = document.createElement('div'); empty.className = 'empty';
     empty.append(icon('image')); const p = document.createElement('p'); p.textContent = '尚未加入檔案';
-    const span = document.createElement('span'); span.textContent = mode === 'svg' ? '選擇 SVG，或貼上網址後按「讀取 SVG」。' : mode === 'convert' ? '選擇影片後，即可設定格式並開始轉檔。' : '選擇檔案後，即可設定大小並開始壓縮。'; p.append(span); empty.append(p); queue.append(empty);
+    empty.append(p); queue.append(empty);
   }
   for (const item of files) {
     const row = document.createElement('article'); row.className = 'file-row' + (item.processing ? ' processing' : '') + (!item.status && !item.result ? ' queued' : '');
