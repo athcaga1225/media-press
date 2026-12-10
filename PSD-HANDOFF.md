@@ -141,3 +141,7 @@ CI 29/29 通過及部署成功（5382322cbc9f8bdea4aeac5fe63be99f8c05ce72）。�
 
 ### 上傳標題一致性
 PSD 上傳標題原本使用裸文字及額外空格、獨立標題CSS；改用既有 span + button 結構（無額外空格），共享 #choose / #psd-choose 字體、字距、底線、hover、disabled樣式，移除PSD專屬標題覆寫。正式站已提交，部署與畫面待確認。
+
+
+### PSD 尺寸單位切換框一致性
+依使用者對照影片輸出格式 WebP/GIF 與 PSD 百分比/公分/像素截圖，PSD 改用相同 `.compression-options` radio/label/span 結構，未選取無獨立白框、選取白底灰邊藍色粗體，三等分欄位沿用共用間距、圓角與字級；DPI 快選沿用原有 presets。移除 PSD 特有按鈕配色覆寫，切換事件改 change。正式站已提交，部署與實際瀏覽器畫面待確認；引擎不變。
