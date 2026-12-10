@@ -618,3 +618,11 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
  .workspace .settings .process-group{padding-top:8px;gap:4px}
  .workspace .settings .settings-controls>.settings-summary{margin-top:8px}
 }
+
+/* Both desktop columns start on the same grid line, in every mode. */
+@media(min-width:721px){
+ .workspace{--column-top-inset:12px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{padding-top:var(--column-top-inset)}
+ .workspace>.work-sidebar,.workspace>.psd-panel>.work-sidebar{margin-top:var(--column-top-inset)}
+ .workspace .workspace-body{margin-top:0}
+}
