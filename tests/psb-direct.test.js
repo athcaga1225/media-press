@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
-const html=fs.readFileSync(new URL('../public/psd-lab-v120.html',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../public/psd-lab-v121.html',import.meta.url),'utf8');
 const code=html.split('<script>')[1].split('</script>')[0].split('let batchActive=false,batchCancelled=false;')[0];
 const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,ReadableStream,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,crypto:webcrypto,navigator:{storage:{estimate:async()=>({quota:1e9,usage:0})}},setTimeout,console});
-vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,estimatePSBSize,inspectLabStorage,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
+vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,estimatePSBSize,inspectLabStorage,acquireOutputLease,deleteIdleOutput,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
 const {analyze,directPSB,scanLarge,cachedSource,decode,be,cat,ascii,dv}=ctx.api;
 function disk(){const files=new Map();let peak=0,created=0;const dir={async getFileHandle(name,opts={}){if(!files.has(name)){assert.ok(opts.create);files.set(name,new Uint8Array());created++}return {async getFile(){return new Blob([files.get(name)])},async createWritable(){let pos=0;return {async write(arg){const a=arg.type==='write'?arg.data:arg;if(arg.type==='write')pos=arg.position;let old=files.get(name),n=new Uint8Array(Math.max(old.length,pos+a.length));n.set(old);n.set(a,pos);pos+=a.length;files.set(name,n);peak=Math.max(peak,[...files.values()].reduce((s,x)=>s+x.length,0))},async seek(p){pos=p},async close(){},async abort(){}}}}},async removeEntry(n){files.delete(n)}};return {getDirectoryHandle:async()=>dir,files,get peak(){return peak},get created(){return created}}}
 function fixture({psb=true,rle=false,mask=false,extraTags=[],globalTags=[]}={}){
@@ -96,4 +96,13 @@ test('P1 estimate preserves fixed overhead, decreases with scale, and exposes no
 test('P1 storage listing excludes other files and directories',async()=>{
  const h={kind:'file',getFile:async()=>({size:123,lastModified:456})},dir={async *entries(){yield ['direct-0123-abcd.psb',h];yield ['unrelated.psb',h];yield ['direct-1234.psb',{kind:'directory'}]}};
  const a=await ctx.api.inspectLabStorage({getDirectoryHandle:async()=>dir});assert.equal(a.entries.length,1);assert.equal(a.bytes,123);
+});
+
+test('P1 active output cannot be deleted across tabs, released output can',async()=>{
+ const held=new Set(),locks={async request(name,opts,fn){if(held.has(name))return fn(null);held.add(name);try{return await fn({name})}finally{held.delete(name)}}};
+ const name='direct-0123-abcd.psb',removed=[],dir={removeEntry:async n=>removed.push(n)};
+ const release=await ctx.api.acquireOutputLease(name,locks);assert.equal(typeof release,'function');
+ await assert.rejects(ctx.api.deleteIdleOutput(dir,name,locks),/其他分頁/);assert.equal(removed.length,0);
+ await release();await ctx.api.deleteIdleOutput(dir,name,locks);assert.deepEqual(removed,[name]);
+ await assert.rejects(ctx.api.deleteIdleOutput(dir,name,{}),/安全鎖/);
 });
