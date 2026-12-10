@@ -144,3 +144,57 @@ test('production artboard coordinates scale in PSD and PSB while preserving non-
  const tag=(k,a,pad)=>cat(ascii('8BIM'+k),be(a.length),a,new Uint8Array((pad-a.length%pad)%pad));
  for(const psb of [false,true]){const f=fixture({psb,extraTags:[tag('artb',art,2)],globalTags:[tag('artd',doc,4)]}),m=await prod.analyze(f),d=disk(),out=psb?await prod.directPSB(f,m,{width:4,height:4},d,()=>{},72,0,{preserveAssets:true}):await prod.processPSD(f,.5,72),blob=out.result||out.blob,bytes=Buffer.from(await blob.arrayBuffer());assert.ok(bytes.includes(Buffer.from(expected)));assert.ok(bytes.includes(Buffer.from(expectedDoc)));assert.equal((await prod.analyze(blob)).width,4);await out.cleanup?.()}
 });
+
+ 
+// These tests exercise the production engine, not the experimental HTML engine.
+async function withStorageEstimate(estimate, fn){
+ const prior=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{storage:{estimate:async()=>estimate}}});
+ try{return await fn()}finally{if(prior)Object.defineProperty(globalThis,'navigator',prior);else delete globalThis.navigator}
+}
+function failingDisk(failAt){
+ const base=disk();let aborted=0,writes=0;
+ return {...base,get aborted(){return aborted},get writes(){return writes},async getDirectoryHandle(){
+  const dir=await base.getDirectoryHandle();
+  return {...dir,async getFileHandle(name,opts){
+   const h=await dir.getFileHandle(name,opts);
+   return {...h,async createWritable(){
+    const w=await h.createWritable();
+    const fail=()=>{throw new DOMException('Simulated storage limit','QuotaExceededError')};
+    return {...w,async write(arg){writes++;if(failAt==='write'&&writes===2)fail();return w.write(arg)},async close(){if(failAt==='close')fail();return w.close()},async abort(){aborted++;return w.abort()}}
+   }}
+  }}
+ }}
+}
+test('production PSB rejects insufficient reported quota before creating an output',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture(),m=await prod.analyze(f),d=disk();
+ await withStorageEstimate({quota:1000,usage:1000},async()=>{
+  await assert.rejects(prod.directPSB(f,m,{width:4,height:4},d,()=>{},72),/配額不足/);
+ });
+ assert.equal(d.created,0);assert.equal(d.files.size,0);assert.equal((await prod.analyze(f)).width,8);
+});
+for(const failAt of ['write','close'])test('production PSB '+failAt+' quota failure aborts partial output and retains previous file',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture({rle:true,mask:true}),m=await prod.analyze(f),d=failingDisk(failAt);
+ const previous=Uint8Array.of(1,2,3);d.files.set('previous.psb',previous);
+ await withStorageEstimate({quota:1e9,usage:3},async()=>{
+  await assert.rejects(prod.directPSB(f,m,{width:4,height:4},d,()=>{},72),e=>/暫存空間不足.*QuotaExceededError/.test(e.message)&&e.cause?.name==='QuotaExceededError');
+ });
+ assert.ok(d.writes>=2);assert.equal(d.aborted,1);assert.equal(d.files.size,1);assert.deepEqual(d.files.get('previous.psb'),previous);assert.equal((await prod.analyze(f)).width,8);
+});
+test('production PSB cancellation after output creation removes only its own output',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture(),m=await prod.analyze(f),d=disk(),previous=Uint8Array.of(9);
+ d.files.set('previous.psb',previous);prod.beginPSB();
+ try{await withStorageEstimate({quota:1e9,usage:1},async()=>{
+  await assert.rejects(prod.directPSB(f,m,{width:4,height:4},d,(_,p)=>{if(p>0)prod.cancelPSB()},72),/取消/);
+ })}finally{prod.endPSB()}
+ assert.equal(d.created,1);assert.equal(d.files.size,1);assert.deepEqual(d.files.get('previous.psb'),previous);
+});
+test('production PSB accepts the reported preflight minimum and cleans up on explicit removal',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture(),m=await prod.analyze(f),d=disk(),s=await prod.scanLarge(prod.cachedSource(f),m),target={width:4,height:4},est=prod.estimatePSBSize(s,m,target);
+ const minimum=est.fixed+Math.min(1024*1024,est.raw);
+ await withStorageEstimate({quota:minimum,usage:0},async()=>{
+  const out=await prod.directPSB(f,m,target,d,()=>{},72);
+  assert.equal(d.files.size,1);assert.equal(out.audit.width,4);assert.equal(out.storage.rawSpoolBytes,0);
+  await out.cleanup();assert.equal(d.files.size,0);
+ });
+});
