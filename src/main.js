@@ -236,3 +236,19 @@ document.addEventListener('keydown', event => {
   }
 }, true);
 document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-navigation'), true);
+
+// Reveal offscreen sections once when scrolled into view. Already visible UI is never hidden.
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const revealObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      revealObserver.unobserve(entry.target);
+      entry.target.classList.add('quiet-enter');
+      entry.target.addEventListener('animationend', () => entry.target.classList.remove('quiet-enter'), {once:true});
+    }
+  }, {threshold:0.12});
+  for (const section of document.querySelectorAll('.intro,.workspace,.workspace .queue-section,.workspace .work-sidebar,footer')) {
+    const rect = section.getBoundingClientRect();
+    if (rect.height > 0 && rect.top >= window.innerHeight) revealObserver.observe(section);
+  }
+}
