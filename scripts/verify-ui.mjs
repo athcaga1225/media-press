@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const port = 4173;
+const url = `http://127.0.0.1:${port}/media-press/`;
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: ['ignore','pipe','pipe'] });
+let serverLog = '';
+server.stdout.on('data', chunk => { serverLog += chunk; });
+server.stderr.on('data', chunk => { serverLog += chunk; });
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function ready() {
+  for (let n = 0; n < 60; n++) {
+    if (server.exitCode !== null) throw Error('Preview exited: ' + serverLog.slice(-2000));
+    try { const response = await fetch(url); if (response.ok) return; } catch {}
+    await delay(500);
+  }
+  throw Error('Preview not ready: ' + serverLog.slice(-2000));
+}
+async function bounds(page, selector) {
+  const rect = await page.locator(selector).boundingBox();
+  assert.ok(rect, selector + ' is not visible');
+  return rect;
+}
+const modes = [
+  ['compress', '#start'],
+  ['convert', '#start'],
+  ['svg', '#start'],
+  ['psd', '#psd-start']
+];
+let browser;
+try {
+  await ready();
+  browser = await chromium.launch({ headless: true });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport });
+    const runtimeErrors = [];
+    page.on('pageerror', error => runtimeErrors.push(error.message));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.locator('#compress-tab').waitFor();
+    const baseline = [];
+    for (const [mode, selector] of modes) {
+      await page.locator(`[data-mode="${mode}"]`).click();
+      assert.equal(await page.locator(`[data-mode="${mode}"]`).getAttribute('aria-selected'), 'true');
+      const button = await bounds(page, selector);
+      const sidebar = await bounds(page, mode === 'psd' ? '.psd-sidebar' : '.work-sidebar:not(.psd-sidebar)');
+      assert.ok(button.x >= sidebar.x - 2 && button.x + button.width <= sidebar.x + sidebar.width + 2, `${mode} CTA horizontal overflow at ${viewport.width}x${viewport.height}`);
+      assert.ok(button.y + button.height <= sidebar.y + sidebar.height + 2, `${mode} CTA vertical overflow at ${viewport.width}x${viewport.height}`);
+      if (viewport.width > 720) baseline.push({ mode, y: button.y });
+      const details = page.locator(mode === 'psd' ? '#psd-processing-help-title' : '#processing-help-title');
+      assert.ok(await details.isVisible(), mode + ' help trigger hidden');
+      await details.click();
+      assert.equal(await page.locator(mode === 'psd' ? '.psd-sidebar .settings-details' : '.work-sidebar:not(.psd-sidebar) .settings-details').getAttribute('open'), '');
+      await page.locator('[data-mode="compress"]').click();
+      if (mode === 'psd') {
+        // Re-enter PSD to verify both the mode state and unit controls.
+        await page.locator('#psd-tab').click();
+        for (const unit of ['cm','px','percent']) {
+          await page.locator(`[data-psd-unit="${unit}"]`).check();
+          assert.equal(await page.locator(`[data-psd-unit="${unit}"]`).isChecked(), true);
+          if (viewport.width > 720) {
+            const next = await bounds(page, '#psd-start');
+            assert.ok(Math.abs(next.y - button.y) < 3, `PSD unit ${unit} moved CTA at ${viewport.width}x${viewport.height}`);
+          }
+        }
+      }
+    }
+    if (viewport.width > 720) {
+      const heights = baseline.map(entry => entry.y);
+      assert.ok(Math.max(...heights) - Math.min(...heights) < 3, 'CTA positions differ across modes: ' + JSON.stringify(baseline));
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(overflow <= 2, `Horizontal page overflow ${overflow}px at ${viewport.width}x${viewport.height}`);
+    assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
+    await page.close();
+  }
+  process.stdout.write('Browser smoke: all four modes, fixed CTA, PSD units, help and viewport checks passed.\\n');
+} finally {
+  await browser?.close();
+  server.kill('SIGTERM');
+}
