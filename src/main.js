@@ -2,13 +2,13 @@ import './style.css';
 import './settings.css';
 import './psd.css';
 import {psdBusy} from './psd-ui.js';
-import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers } from 'lucide';
+import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download } from 'lucide';
 import { processMedia, stopEngine } from './engine.js';
 import { formatBytes, targetBytes } from './search.js';
 import { convertSvg, loadSvgUrl } from './svg.js';
 import { resultFilename, createResultZip } from './archive.js';
 import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
-const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers };
+const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
 const modeFiles = new Map();const modeSettings = new Map();let activeItem=null,removeAfterStop=null;
@@ -25,6 +25,9 @@ function fileFeedback(text, error = false) { const node = $('#file-feedback'); n
 function refreshIcons() { createIcons({ icons }); }
 function sync() {
   $('#count').textContent = files.length;
+  $('#dropzone').classList.toggle('has-files',!!files.length);
+  $('#choose').textContent=files.length?'再加入檔案':'點擊選擇';
+  $('#help-brief').textContent=mode==='svg'?'PNG 無損輸出，可指定尺寸與背景。':mode==='convert'?'保留尺寸及影格率，動畫不含音訊。':unrestricted()?'依畫質設定壓縮，結果較大時保留原檔。':'保留原始格式；未達標仍可下載結果。';
   const ready = files.filter(item => item.result?.blob && !item.error).length;
   $('#batch-download').hidden = !ready;
   $('#download-zip').disabled = busy || !ready;
@@ -87,13 +90,13 @@ function setMode(next,animate=true) {
   $('.workspace').classList.toggle('convert-mode', mode === 'convert');
   $('#svg-summary').hidden = mode !== 'svg';
   $('.preserve').hidden = mode === 'svg';
-  $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
+  $('.engine-note').hidden=mode==='compress'&&unrestricted(); $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? '各檔案保留原始格式。' : '動畫輸出不含音訊。';
   restoreMode();message(''); updateCompressionSettings(); render(); if(animate)fadeSettings();
 }
 function render() {
   if (!packing) $('#zip-status').textContent = '';
-  const queue = $('#queue'); queue.replaceChildren();
+  const queue = $('#queue'); const scrollTop=queue.scrollTop; queue.replaceChildren();
   if (!files.length) {
     const empty = document.createElement('div'); empty.className = 'empty';
     empty.append(icon(mode === 'compress' ? 'files' : mode === 'convert' ? 'film' : 'image')); const p = document.createElement('p'); p.textContent = '尚未加入檔案';
@@ -109,19 +112,26 @@ function render() {
     const name = document.createElement('p'); name.className = 'file-name'; name.textContent = item.file.name; name.title = item.file.name;
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = `${formatBytes(item.file.size)} · ${item.file.name.split('.').pop().toUpperCase()}`;
     const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.status || '等待處理'; status.dataset.id = item.id;
-    body.append(name, meta, status);
+    if(item.result){
+      const r=item.result, reduction=Math.round((1-r.size/item.file.size)*100);
+      const compactBytes=n=>{const [v,u]=formatBytes(n).split(' ');return Number.isFinite(+v)?Number(v).toString()+' '+u:formatBytes(n)};
+      const pill=document.createElement('span');pill.className='result-pill '+(r.converted||r.unbounded||r.met?'success':'warning');pill.textContent=r.converted?'已轉檔':r.unbounded?(r.unchanged?'保留原檔':'已壓縮'):r.met?'已達標':'未達標';
+      const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
+      status.className='file-status compact-result';status.replaceChildren(pill,metrics);status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
+      body.append(name,status);
+    }else body.append(name,meta,status);
     if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);area.append(progress,time);body.append(area); }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
       const download = document.createElement('a'); download.className = 'download'; download.href = item.resultUrl;
-      download.download = resultFilename(item); download.textContent = '下載檔案'; actions.append(download);
+      download.download = resultFilename(item); download.setAttribute('aria-label','下載 '+item.file.name);download.title='下載檔案';download.append(icon('download'));actions.append(download);
     }
     if(item.processing){const stop=document.createElement('button');stop.type='button';stop.className='text-button row-stop';stop.textContent=controller?.signal.aborted?'停止中…':'停止處理';stop.disabled=controller?.signal.aborted;stop.onclick=()=>$('#cancel').click();actions.append(stop)}
     const remove = document.createElement('button'); remove.className = 'icon-button'; remove.type = 'button'; remove.setAttribute('aria-label', '移除 ' + item.file.name); remove.disabled = busy&&!item.processing || removeAfterStop===item; remove.append(icon('x'));
     remove.onclick = () => { if(item.processing){removeAfterStop=item;$('#cancel').click();render();return}if(busy)return;release(item);files=files.filter(f=>f!==item);render(); };
     actions.append(remove); row.append(thumb, body, actions); queue.append(row);
   }
-  sync(); refreshIcons();
+  sync(); refreshIcons(); queue.scrollTop=scrollTop;
 }
 function addFiles(incoming) {
   if (busy) return;
@@ -238,3 +248,6 @@ document.addEventListener('keydown', event => {
 }, true);
 document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-navigation'), true);
 
+
+function updateQueueFade(q){const overflow=q.scrollHeight-q.clientHeight>2;q.classList.toggle('fade-top',overflow&&q.scrollTop>2);q.classList.toggle('fade-bottom',overflow&&q.scrollTop+q.clientHeight<q.scrollHeight-2)}
+for(const q of document.querySelectorAll('.workspace .queue')){const update=()=>updateQueueFade(q);q.addEventListener('scroll',update,{passive:true});if('ResizeObserver' in window)new ResizeObserver(update).observe(q);new MutationObserver(update).observe(q,{childList:true,subtree:true});update()}
