@@ -1,25 +1,25 @@
 .psd-document-head{display:flex;align-items:center;gap:12px;min-width:0}
 
-.psd-document-head strong{font-size:14px}
-.psd-document-head p{font-size:12px;color:var(--muted);margin:4px 0}
+
+
 .psd-file-icon{background:#edf2ff;color:#315fe9;border-radius:6px;width:38px;height:38px;display:grid;place-items:center;font-weight:600;flex-shrink:0}
 #psd-progress{margin-top:8px}
-#psd-bar{display:block;width:100%;height:6px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:#e8edf5;accent-color:var(--blue)}
-#psd-bar::-webkit-progress-bar{background:#e8edf5;border-radius:99px}
-#psd-bar::-webkit-progress-value{background:var(--blue);border-radius:99px;transition:width .2s linear}
-#psd-bar::-moz-progress-bar{background:var(--blue);border-radius:99px}
+.workspace .queue .shared-progress{display:block;width:100%;height:6px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:#e8edf5;accent-color:var(--blue)}
+ .workspace .queue .shared-progress::-webkit-progress-bar{background:#e8edf5;border-radius:99px}
+ .workspace .queue .shared-progress::-webkit-progress-value{background:var(--blue);border-radius:99px;transition:width .2s linear}
+ .workspace .queue .shared-progress::-moz-progress-bar{background:var(--blue);border-radius:99px}
 .psd-progress-top,.psd-progress-time{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:1.5;color:var(--muted)}
 .psd-progress-top{margin-bottom:8px}
 .psd-progress-top strong{flex:none;color:var(--blue);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .psd-progress-time{margin-top:8px;font-variant-numeric:tabular-nums}
-.psd-document-head>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
-.psd-row-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}.psd-row-actions #psd-cancel{font-size:12px;color:var(--blue);white-space:nowrap;padding:6px 0}.psd-row-actions #psd-remove{flex:none;margin:0}
+.psd-document-head>div:nth-child(2){flex:1;min-width:0;overflow:hidden}
+.psd-row-actions{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}.psd-row-actions #psd-remove{flex:none;margin:0}
 @media(max-width:720px){.psd-progress-time{flex-wrap:wrap}}
 #psd-progress-label,#psd-message,#psd-warnings{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.6}
 #psd-result dl{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;padding-top:12px;border-top:1px solid var(--line)}
 #psd-result dt{color:var(--muted)}
 #psd-result dd{margin:0;text-align:right}
-.psd-download{background:#edf2ff;color:var(--blue);min-height:38px;padding:9px 14px}
+
 .brand-icon{background:var(--blue)}
 .workspace .settings .psd-units{grid-template-columns:repeat(3,minmax(0,1fr))}
 .workspace .settings .psd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--field-column-gap)}
@@ -33,3 +33,14 @@
 #psd-document{padding:15px 0}
 
 @media(max-width:720px){.psd-document-head{flex-wrap:wrap}.psd-row-actions{margin-left:auto}}
+
+.workspace .queue .psd-document-head .file-name{display:block;margin:0 0 4px}
+.workspace .queue .psd-document-head .file-meta{margin:0}
+.workspace .queue .media-row-progress{margin-top:8px}
+.workspace .queue .media-elapsed{font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.workspace .queue :is(.row-stop,#psd-cancel){font-size:12px;color:var(--blue);white-space:nowrap;padding:6px 0}
+.workspace .queue .shared-progress:indeterminate{background:linear-gradient(90deg,#e8edf5 0%,#315fe9 45%,#e8edf5 90%);background-size:200% 100%;animation:row-progress 1.8s linear infinite}
+.workspace .queue .shared-progress:indeterminate::-webkit-progress-bar{background:transparent}
+@keyframes row-progress{from{background-position:200% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.workspace .queue .shared-progress:indeterminate{animation:none}}
+@media(max-width:720px){.workspace .queue .psd-document-head>div:nth-child(2){flex:1 1 calc(100% - 60px)}.workspace .queue .psd-row-actions{justify-content:flex-end;max-width:100%}.workspace .queue .psd-progress-top{align-items:flex-start}.workspace .queue .psd-progress-top span{min-width:0}.workspace .queue .row-actions{flex-wrap:wrap}}
