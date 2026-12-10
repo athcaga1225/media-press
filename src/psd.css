@@ -68,3 +68,15 @@
 .workspace .queue .psd-document-head{align-items:flex-start}
 .workspace .queue .psd-row-actions{min-height:36px;align-items:center}
 .workspace .queue .psd-row-actions .icon-button{color:var(--muted);visibility:visible}
+
+/* Shared file-row action hierarchy, compact PSD output. */
+.workspace .queue .psd-document-head{gap:10px}
+.workspace .queue .psd-document-head .file-name{margin-bottom:0}
+.workspace .queue .psd-complete{color:#257043}
+.workspace .queue [data-part="psd-result"]{margin:4px 0 0 46px}
+.workspace .queue .psd-result-main{display:block}
+.workspace .queue .psd-result-main dl{gap:4px 16px;line-height:1.5}
+.workspace .queue .psd-result-notice{display:flex;align-items:flex-start;gap:6px;margin:4px 0 0;font-size:12px;font-weight:400;line-height:1.5;color:var(--muted)}
+.workspace .queue .psd-result-notice svg{width:14px;height:14px;flex:none;margin-top:2px;stroke-width:1.7}
+.workspace .queue [data-part="psd-warnings"]{font:inherit;color:inherit}
+@media(max-width:720px){.workspace .queue .psd-document-head>div:nth-child(2){flex:1 1 calc(100% - 46px)}.workspace .queue .psd-row-actions{margin-left:46px;justify-content:flex-end;flex:1 1 auto}.workspace .queue [data-part="psd-result"]{margin-left:46px}}
