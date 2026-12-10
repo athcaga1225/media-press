@@ -24,7 +24,7 @@
 .workspace .empty{min-height:100px;padding:20px;border:0;border-radius:0;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}
 .workspace .empty>svg,.workspace .empty p span{display:none}
 .workspace .empty p{font-size:14px;color:#586578}
-.workspace #message{font-size:12px;margin:12px 0 0;padding:12px 14px;border-radius:6px;line-height:1.8}
+.workspace :is(#message,#psd-message){font-size:12px;margin:12px 0 0;padding:12px 14px;border-radius:6px;line-height:1.8}
 .workspace .queue .file-row{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:14px 0;position:static}
 .workspace .queue .row-actions{position:static;display:flex;flex-direction:row;align-items:center;align-self:center}
 .workspace .queue .download{position:static;font-size:11px;padding:4px 7px}
@@ -165,7 +165,7 @@
  .workspace .queue .file-row:last-child{border-bottom:0}
  .workspace .queue .file-row.queued .file-status{display:none}
  .workspace .queue .empty{height:100%;min-height:60px}
- .workspace #message{flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
+ .workspace :is(#message,#psd-message){flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
  .batch-download{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-top:10px;padding-top:10px}
  #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
  #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
@@ -337,3 +337,5 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .dropzone .upload-icon,.workspace .dropzone .format-hint{flex:none}
 .workspace .settings :is(#compression-method,.constraints-group):not([hidden]){flex-shrink:0;margin-bottom:var(--setting-group-gap)}
 .workspace .settings .compression-fields{flex-shrink:0}
+
+.workspace :is(#message,#psd-message):empty{display:none}
