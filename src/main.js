@@ -35,9 +35,9 @@ function sync() {
   const shortBytes=n=>formatBytes(n).replace(/\.00(?=\s)/,'').replace(/(\.\d)0(?=\s)/,'$1');
   $('#batch-summary').textContent=!files.length?'加入檔案後即可開始':ready===files.length?(mode==='svg'||unrestricted()?ready+' 個已完成':completed.filter(i=>i.result.met).length+' 個已達標 · '+ready+' 個已完成')+' · '+shortBytes(outputTotal):files.length+' 個檔案 · '+shortBytes(total)+(ready?' · '+ready+' 個已完成':'');
   $('.preserve span').textContent=mode==='convert'?'保留原始尺寸、影格率與完整片長':unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始格式及尺寸';
-  $('#batch-download').hidden = !ready;
+  $('#download-zip').hidden = !ready;
   $('#download-zip').disabled = busy || !ready;
-  $('#download-zip').textContent = packing ? '正在打包…' : `全部下載 ZIP（${ready}）`;
+  $('#download-zip').textContent = packing ? '正在打包…' : `全部下載 ZIP (${ready})`;
   const incompatible = unrestricted() && files.some(item => isVideoFile(item.file.name));
   $('#start').disabled = busy || !files.length || incompatible;
   $('#clear').disabled = busy || !files.length;
