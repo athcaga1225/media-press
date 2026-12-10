@@ -1,3 +1,4 @@
+import {formatBytes} from './search.js';
 
 async function analyze(file){
  const MAX=1024*1024, size=file.size;let bytesRead=0,maxRead=0;
@@ -251,8 +252,8 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  const sizeEstimate=estimatePSBSize(s,meta,target);quotaPeak=estimate?.usage??null;
  const rawBytes=s.records.reduce((sum,r)=>sum+r.cs.reduce((n,c)=>{const [[w,h],[nw,nh]]=layerBounds(r,c,f);return n+(w>0&&h>0&&c.bytes>2?nw*nh:0)},0),0)+target.width*target.height*3;
  const globalBytes=s.maskEnd-s.layerEnd;const rough=rawBytes+globalBytes+s.resourceEnd+16*1024*1024;
- if(free!==null)check(free>=sizeEstimate.fixed+Math.min(1024*1024,sizeEstimate.raw),'瀏覽器儲存配額不足（剩餘 '+(free/1e6).toFixed(0)+' MB）');
- if(depth===0)progress('配額剩餘 '+(free===null?'未知':(free/1e6).toFixed(0)+' MB')+'；未壓縮參考 '+(rough/1e6).toFixed(0)+' MB（非最低需求）',0);
+ if(free!==null)check(free>=sizeEstimate.fixed+Math.min(1024*1024,sizeEstimate.raw),'瀏覽器儲存配額不足（剩餘 '+formatBytes(free)+'）');
+ if(depth===0)progress('配額剩餘 '+(free===null?'未知':formatBytes(free))+'；未壓縮參考 '+formatBytes(rough)+'（非最低需求）',0);
  mark('建立單一輸出');dir=await root.getDirectoryHandle('media-press-lab',{create:true});name='direct-locked-'+crypto.randomUUID()+'.psb';lease=await acquireOutputLease(name);check(lease!==false,'無法鎖定輸出');writer=await (await dir.getFileHandle(name,{create:true})).createWritable();
  check(s.resourceEnd<=16*1024*1024,'資源區段太大');let header=new Uint8Array(await file.slice(0,s.resourceEnd).arrayBuffer()),hd=dv(header);hd.setUint32(14,target.height);hd.setUint32(18,target.width);let p=s.resourceStart+4,found=false;
  while(p<s.resourceEnd){let id=hd.getUint16(p+4);p+=6+align(1+header[p+6],2);let n=hd.getUint32(p);p+=4;check(p+n<=header.length,'資源異常');if(id===1005&&n>=16){hd.setUint32(p,Math.round(dpi*65536));hd.setUint32(p+8,Math.round(dpi*65536));found=true}p+=align(n,2)}check(found,'缺少 DPI 資源');
