@@ -95,7 +95,7 @@ function render() {
   const queue = $('#queue'); queue.replaceChildren();
   if (!files.length) {
     const empty = document.createElement('div'); empty.className = 'empty';
-    empty.append(icon('image')); const p = document.createElement('p'); p.textContent = '尚未加入檔案';
+    empty.append(icon(mode === 'convert' ? 'film' : 'image')); const p = document.createElement('p'); p.textContent = '尚未加入檔案';
     empty.append(p); queue.append(empty);
   }
   for (const item of files) {
