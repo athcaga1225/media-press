@@ -252,3 +252,17 @@ document.addEventListener('pointerdown', () => document.documentElement.classLis
 function updateQueueFade(q){const overflow=q.scrollHeight-q.clientHeight>2;q.classList.toggle('fade-top',overflow&&q.scrollTop>2);q.classList.toggle('fade-bottom',overflow&&q.scrollTop+q.clientHeight<q.scrollHeight-2)}
 for(const q of document.querySelectorAll('.workspace .queue')){const update=()=>updateQueueFade(q);q.addEventListener('scroll',update,{passive:true});if('ResizeObserver' in window)new ResizeObserver(update).observe(q);new MutationObserver(update).observe(q,{childList:true,subtree:true});update()}
 
+
+// Processing details are optional overlays; close without changing CTA or page height.
+const processingDetails = [...document.querySelectorAll('.settings-details')];
+document.addEventListener('pointerdown', event => {
+  if (event.target.closest('.settings-details')) return;
+  processingDetails.forEach(node => { node.open = false; });
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const open = processingDetails.find(node => node.open);
+  if (!open) return;
+  open.open = false;
+  open.querySelector('summary')?.focus();
+}, true);
