@@ -180,7 +180,7 @@ $('#settings-form').onsubmit = async e => {
       } finally { item.processing = false;activeItem=null;if(removeAfterStop===item){release(item);files=files.filter(f=>f!==item);removeAfterStop=null}render(); }
     }
     if(signal.aborted)message('已停止處理。已完成的檔案仍可下載。');
-    if (!signal.aborted) message(`處理完成：${completed} / ${files.length} 個檔案可下載。${mode === 'svg' ? '請預覽並下載 PNG。' : '下載前請確認清單中的檔案大小與狀態。'}`);
+    if (!signal.aborted) message('');
   } finally { clearInterval(timer);activeItem=null;removeAfterStop=null;busy = false; render(); }
 };
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
