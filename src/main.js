@@ -70,7 +70,7 @@ function setMode(next) {
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳SVG至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
   files = modeFiles.get(next)||[];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
-  if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); requestAnimationFrame(()=>revealSections()); return; }
+  if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); return; }
   if (mode === 'compress' || mode === 'convert') {
     $('#unit').value = '1000';
     $('#target').value = mode === 'compress' ? '150' : '400';
@@ -88,7 +88,7 @@ function setMode(next) {
   $('.preserve').hidden = mode === 'svg';
   $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? '各檔案保留原始格式。' : '動畫輸出不含音訊。';
-  restoreMode();message(''); updateCompressionSettings(); render(); requestAnimationFrame(()=>revealSections());
+  restoreMode();message(''); updateCompressionSettings(); render();
 }
 function render() {
   if (!packing) $('#zip-status').textContent = '';
@@ -237,23 +237,3 @@ document.addEventListener('keydown', event => {
 }, true);
 document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard-navigation'), true);
 
-// Animate visible sections on initial load and mode changes; reveal offscreen sections on entry.
-const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-let sectionObserver;
-function revealSections(initial=false){
- if(reducedMotion.matches)return;
- sectionObserver?.disconnect();
- const nodes=[...document.querySelectorAll('.workspace .work-area .workspace-body,.workspace .queue-section,.workspace .work-sidebar')].filter(n=>n.getClientRects().length&&n.getBoundingClientRect().height>0);
- if(initial)nodes.unshift(document.querySelector('.intro'));
- function enter(n,index=0){
-   n.classList.remove('quiet-enter');
-   void n.offsetWidth;
-   n.style.setProperty('--enter-delay',Math.min(index,3)*55+'ms');
-   n.classList.add('quiet-enter');
-   n.addEventListener('animationend',()=>{n.classList.remove('quiet-enter');n.style.removeProperty('--enter-delay')},{once:true});
- }
- if('IntersectionObserver' in window)sectionObserver=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){sectionObserver.unobserve(e.target);enter(e.target)}}},{threshold:0.08});
- let index=0;
- for(const n of nodes){const r=n.getBoundingClientRect();if(r.top<window.innerHeight&&r.bottom>0)enter(n,index++);else sectionObserver?.observe(n)}
-}
-requestAnimationFrame(()=>revealSections(true));
