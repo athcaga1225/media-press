@@ -1,9 +1,8 @@
-/* Shared workbench: upload and file queue left, processing controls right. */
-.workspace{--field-height:44px;display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;align-items:stretch;border:1px solid #e3e0da;border-radius:18px;background:#fff;overflow:hidden}
-.workspace>.tool-tabs{grid-column:1/-1;grid-row:1;height:68px;padding:0 32px;border-bottom:1px solid #eeece8}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;align-items:stretch;border:1px solid #e3e0da;background:#fff;overflow:hidden}
+.workspace>.tool-tabs{grid-column:1/-1;grid-row:1;padding:0 32px}
 .workspace>.work-area,.workspace>.psd-panel>.work-area{grid-column:1;grid-row:2;min-width:0;padding:32px;display:flex;flex-direction:column}
 .workspace .workspace-body{display:flex;flex:0 0 auto;padding:0;min-height:200px;min-width:0}
-.workspace .dropzone,.workspace.svg-mode .dropzone{width:100%;min-height:200px;border:1.5px dashed #c9c9e5;border-radius:14px;background:#f5f4fc;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.workspace .dropzone,.workspace.svg-mode .dropzone{width:100%;min-height:200px;border:1.5px dashed #c9c9e5;border-radius:14px;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .workspace .dropzone.dragging{background:#eceefc;border-color:var(--blue)}
 .workspace .upload-icon{border-radius:0;background:none;width:42px;height:42px;margin-bottom:20px;animation:none}
 .workspace .upload-icon svg{width:36px;height:36px;stroke-width:1.8}
@@ -25,8 +24,8 @@
 .workspace .empty>svg,.workspace .empty p span{display:none}
 .workspace .empty p{font-size:14px;color:#6c6a74}
 .workspace :is(#message,#psd-message){font-size:12px;margin:12px 0 0;padding:12px 14px;border-radius:6px;line-height:1.8}
-.workspace .queue .file-row{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:15px 0;position:static}
-.workspace .queue .row-actions{position:static;display:flex;flex-direction:row;align-items:center;align-self:center}
+.workspace .queue .file-row{gap:12px;position:static}
+.workspace .queue .row-actions{position:static;display:flex;flex-direction:row}
 .workspace .queue .download{position:static}
 .workspace .queue .file-details{padding-bottom:0}
 .workspace .queue .file-row:not(:has(.download)) .file-details{padding-bottom:0}
@@ -43,10 +42,9 @@
 .compression-options input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .compression-options input:disabled+span{opacity:.6;cursor:not-allowed}
 .settings .target-group,.settings .constraints-group,.settings #quality-settings{width:100%;padding:0;min-width:0;max-width:none;border:0}
-/* Reserve the larger intrinsic panel so changing compression methods does not move the action. */
 .settings .compression-fields{display:grid;min-width:0}
 .settings .compression-fields>div{grid-area:1/1;align-self:start}
-.workspace:not(.convert-mode):not(.svg-mode) .compression-fields>[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+.workspace:not(.convert-mode):not(.svg-mode) .compression-fields>[hidden]{display:block;visibility:hidden;pointer-events:none}
 .settings .constraints-group{margin-bottom:20px}
 .settings #output-field{margin:0}
 .settings .field-label,.settings .target-group .field-label,.settings .constraints-group .field-label{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-size:14px;line-height:1.5;font-weight:600;color:var(--ink);margin:0 0 10px;max-width:none}
@@ -95,130 +93,121 @@
 .settings .svg-output-options select{height:48px;font-size:14px;color:var(--ink);background-color:#fff;border-color:#e3e0da;border-radius:8px}
 .settings .svg-settings .field-note{font-size:12px;line-height:1.8;color:var(--muted);margin:0;max-width:none}
 @media(max-width:1100px){
- .workspace{grid-template-columns:minmax(0,1fr) 350px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:24px}
- .workspace .dropzone h2{font-size:21px}
- .workspace .format-hint span{display:block;border:0;margin:7px 0 0;padding:0}
+  .workspace{grid-template-columns:minmax(0,1fr) 350px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:24px}
+  .workspace .dropzone h2{font-size:21px}
+  .workspace .format-hint span{display:block;border:0;margin:7px 0 0;padding:0}
 }
 @media(max-width:850px){
- .workspace{grid-template-columns:minmax(0,1fr) 320px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
- .settings{padding:20px}
- .workspace .dropzone{padding:24px 14px}
- .workspace .dropzone h2{font-size:19px}
+  .workspace{grid-template-columns:minmax(0,1fr) 320px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
+  .settings{padding:20px}
+  .workspace .dropzone{padding:24px 14px}
+  .workspace .dropzone h2{font-size:19px}
 }
 @media(max-width:720px){
- .workspace{grid-template-columns:minmax(0,1fr);border-radius:14px}
- .workspace>.tool-tabs{padding:0 18px;height:60px;gap:20px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{grid-column:1;grid-row:2;padding:20px}
- .workspace .workspace-body{min-height:200px}
- .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:200px;padding:24px 14px}
- .workspace .dropzone h2{font-size:20px}
- .workspace .privacy-note{font-size:11px;padding-top:14px}
- .work-sidebar{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #eeece8}
- .workspace .queue{max-height:300px}
- .workspace .empty{min-height:80px}
- .settings{padding:20px}
- .workspace .queue-section{padding:20px 0 0}
- .workspace .queue-heading h2{font-size:15px}
- .workspace .queue .file-row{grid-template-columns:34px minmax(0,1fr);gap:8px 10px}
- .workspace .queue .row-actions{grid-column:2;justify-content:flex-end}
- .workspace .dropzone .format-hint{font-size:12px}
- .workspace .format-hint span{font-size:11px}
- .workspace .svg-url-form>div{flex-wrap:wrap}
- .workspace .svg-url-form input{flex-basis:100%}
+  .workspace{grid-template-columns:minmax(0,1fr);border-radius:14px}
+  .workspace>.tool-tabs{padding:0 18px;height:60px;gap:20px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{grid-column:1;grid-row:2;padding:20px}
+  .workspace .workspace-body{min-height:200px}
+  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:200px;padding:24px 14px}
+  .workspace .dropzone h2{font-size:20px}
+  .workspace .privacy-note{font-size:11px;padding-top:14px}
+  .work-sidebar{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #eeece8}
+  .workspace .queue{max-height:300px}
+  .workspace .empty{min-height:80px}
+  .settings{padding:20px}
+  .workspace .queue-section{padding:20px 0 0}
+  .workspace .queue-heading h2{font-size:15px}
+  .workspace .queue .file-row{grid-template-columns:34px minmax(0,1fr);gap:8px 10px}
+  .workspace .queue .row-actions{grid-column:2;justify-content:flex-end}
+  .workspace .dropzone .format-hint{font-size:12px}
+  .workspace .format-hint span{font-size:11px}
+  .workspace .svg-url-form>div{flex-wrap:wrap}
+  .workspace .svg-url-form input{flex-basis:100%}
 }
-
 #download-zip{width:auto;min-height:44px;border:1px solid #c5c9ee;background:#eceefc;color:#414dbb;font-size:14px;border-radius:8px;padding:10px 12px}
 #download-zip:hover:enabled{background:#e0e2fa}
 #download-zip:disabled{opacity:.6}
 #zip-status{font-size:12px;color:var(--muted);line-height:1.8;margin:8px 0 0;overflow-wrap:anywhere}
 #zip-status:empty{display:none}
-
-/* Desktop workbench keeps its frame; only the list and settings may scroll. */
 @media(min-width:721px){
- header,main,footer{max-width:1120px;width:calc(100% - 48px);margin-left:auto;margin-right:auto}
- header{height:80px}
- .intro{padding:24px 0;align-items:center}
- .intro h1{font-size:36px;line-height:1.35}
- .intro h1 br{display:none}
- .intro-aside{display:none}
- .workspace{height:clamp(560px,calc(100dvh - 300px),660px);grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr)}
- .workspace>.tool-tabs{height:56px;padding:0 28px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;padding:24px 28px;overflow:hidden}
- .workspace .workspace-body{flex:0 0 auto;min-height:0;max-height:45%;overflow:auto}
- .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:168px;padding:16px 18px;border-radius:10px}
- .workspace .upload-icon{width:28px;height:28px;margin-bottom:20px}
- .workspace .upload-icon svg{width:26px;height:26px}
- .workspace .dropzone h2{font-size:20px;line-height:1.5}
- .workspace .dropzone .format-hint{font-size:12px;line-height:1.8;margin-top:20px}
- .workspace .format-hint span{font-size:11px}
- .workspace .privacy-note{display:none}
- .work-sidebar{min-height:0;overflow:auto;overscroll-behavior:contain;background:#f8f7f4}
- .settings{flex:0 0 auto;background:transparent;padding:28px 24px}
- .workspace .queue-section{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding-top:0;margin-top:20px;border:0;overflow:hidden}
- .workspace .queue-heading{flex:0 0 auto;margin:0 0 12px}
- .workspace .queue-heading h2{font-size:14px}
- .workspace .queue{flex:1 1 0;min-height:60px;max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid #e3e0da;border-radius:8px;padding:0 12px;scroll-padding:12px}
- .workspace .queue .file-row{padding:15px 0}
- .workspace .queue .file-row:last-child{border-bottom:0}
- .workspace .queue .file-row.queued .file-status{display:none}
- .workspace .queue .empty{height:100%;min-height:60px}
- .workspace :is(#message,#psd-message){flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
- #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
- #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
- footer{padding:18px 0 22px}
+  header,main,footer{max-width:1120px;width:calc(100% - 48px);margin-left:auto;margin-right:auto}
+  header{height:80px}
+  .intro{padding:24px 0;align-items:center}
+  .intro h1{font-size:36px;line-height:1.35}
+  .intro h1 br{display:none}
+  .intro-aside{display:none}
+  .workspace{height:clamp(560px,calc(100dvh - 300px),660px);grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr)}
+  .workspace>.tool-tabs{height:56px;padding:0 28px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;padding:24px 28px;overflow:hidden}
+  .workspace .workspace-body{flex:0 0 auto;min-height:0;max-height:45%;overflow:auto}
+  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:168px;padding:16px 18px;border-radius:10px}
+  .workspace .upload-icon{width:28px;height:28px;margin-bottom:20px}
+  .workspace .upload-icon svg{width:26px;height:26px}
+  .workspace .dropzone h2{font-size:20px;line-height:1.5}
+  .workspace .dropzone .format-hint{font-size:12px;line-height:1.8;margin-top:20px}
+  .workspace .format-hint span{font-size:11px}
+  .workspace .privacy-note{display:none}
+  .work-sidebar{min-height:0;overflow:auto;overscroll-behavior:contain;background:#f8f7f4}
+  .settings{flex:0 0 auto;background:transparent;padding:28px 24px}
+  .workspace .queue-section{display:flex;flex-direction:column;flex:1 1 0;min-height:0;padding-top:0;margin-top:20px;border:0;overflow:hidden}
+  .workspace .queue-heading{flex:0 0 auto;margin:0 0 12px}
+  .workspace .queue-heading h2{font-size:14px}
+  .workspace .queue{flex:1 1 0;min-height:60px;max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid #e3e0da;border-radius:8px;padding:0 12px;scroll-padding:12px}
+  .workspace .queue .file-row{padding:15px 0}
+  .workspace .queue .file-row:last-child{border-bottom:0}
+  .workspace .queue .file-row.queued .file-status{display:none}
+  .workspace .queue .empty{height:100%;min-height:60px}
+  .workspace :is(#message,#psd-message){flex:0 0 auto;max-height:46px;overflow:auto;margin-top:10px;padding:8px 10px}
+  #download-zip{flex:0 0 auto;min-height:38px;padding:8px 10px;font-size:13px}
+  #zip-status{flex:1;min-width:0;max-height:44px;overflow:auto;margin:0}
+  footer{padding:18px 0 22px}
 }
 @media(min-width:721px) and (max-width:900px){
- .workspace{grid-template-columns:minmax(0,1fr) 290px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
- .settings{padding:24px 18px}
- .workspace .dropzone h2{font-size:18px}
+  .workspace{grid-template-columns:minmax(0,1fr) 290px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
+  .settings{padding:24px 18px}
+  .workspace .dropzone h2{font-size:18px}
 }
 @media(min-width:721px){
- .workspace.svg-mode .dropzone{align-self:flex-start}
+  .workspace.svg-mode .dropzone{align-self:flex-start}
 }
-
-/* Footer rests at the viewport bottom on short pages, after content on long pages. */
-body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body{min-height:100vh;display:flex;flex-direction:column}
 header,footer{flex:0 0 auto}
 header .private{margin-left:auto}
 main{flex:1 0 auto;margin-top:0;margin-bottom:0}
 footer{margin-top:24px;margin-bottom:0}
-
-/* Pointer focus keeps ordinary field borders; keyboard focus has one thin ring. */
 .settings :is(input,select):focus{outline:0;box-shadow:none}
 html.keyboard-navigation .settings :is(.size-input,.svg-width-row):focus-within{outline:2px solid var(--blue);outline-offset:2px}
 html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var(--blue);outline-offset:2px}
 .compression-options input:focus-visible+span{outline-width:2px}
-
 .workspace .dropzone{cursor:pointer}
 .workspace .dropzone.is-busy,.workspace .dropzone .svg-url-form{cursor:default}
-@media(max-width:720px){.intro{padding:24px 0}}
-
-/* Allocate the desktop viewport once, instead of adding independent minimum heights. */
+@media(max-width:720px){
+  .intro{padding:24px 0}
+}
 @media(min-width:721px){
- html{height:100%;overflow:hidden;overscroll-behavior:none}
- body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
- main{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
- .intro{flex:0 0 auto}
- .workspace{flex:1 1 0;height:auto;min-height:0}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow-y:auto;overscroll-behavior:contain}
- .workspace .queue-section{flex:1 0 128px;min-height:128px}
- .workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:190px;min-height:190px}
- footer{margin-top:16px;padding:16px 0}
+  html{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{height:100vh;min-height:0;overflow:hidden}
+  main{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+  .intro{flex:0 0 auto}
+  .workspace{flex:1 1 0;height:auto;min-height:0}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow-y:auto;overscroll-behavior:contain}
+  .workspace .queue-section{flex:1 0 128px;min-height:128px}
+  .workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:190px;min-height:190px}
+  footer{margin-top:16px;padding:16px 0}
 }
 @media(min-width:721px) and (max-height:740px){
- header{height:64px}
- .intro{padding:24px 0}
- .intro h1{font-size:30px}
- .workspace{grid-template-rows:48px minmax(0,1fr)}
- .workspace>.tool-tabs{height:48px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:16px 20px}
- .workspace .queue-section{margin-top:14px}
- footer{margin-top:12px;padding:12px 0}
+  header{height:64px}
+  .intro{padding:24px 0}
+  .intro h1{font-size:30px}
+  .workspace{grid-template-rows:48px minmax(0,1fr)}
+  .workspace>.tool-tabs{height:48px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:16px 20px}
+  .workspace .queue-section{margin-top:14px}
+  footer{margin-top:12px;padding:12px 0}
 }
-/* One field scale across compression, video and SVG settings. */
 .workspace .settings :is(.size-input input,.size-input select,.full-select,.svg-width-row input,.svg-width-row span,.svg-output-options select){font-size:16px;font-family:inherit;letter-spacing:normal}
 .workspace .settings :is(.full-select,.svg-width-row,.svg-output-options select){height:54px;border-radius:10px}
 .workspace .settings .svg-width-row input::placeholder{font-size:16px}
@@ -227,166 +216,118 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
 .workspace.svg-mode .svg-url-form label{font-size:14px;margin-bottom:8px}
 .workspace.svg-mode .svg-url-form p{font-size:12px;line-height:1.6;margin-top:8px}
 @media(min-width:721px){
- .workspace .dropzone,.workspace.svg-mode .dropzone{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 14px;min-height:104px;padding:16px 20px;align-content:center;justify-items:start}
- .workspace .upload-icon{grid-column:1;grid-row:1/3;margin:0;align-self:center}
- .workspace .dropzone h2{grid-column:2;text-align:left;font-size:20px}
- .workspace .dropzone .format-hint{grid-column:2;margin:0;text-align:left}
- .workspace.svg-mode .svg-url-form input,.workspace.svg-mode .svg-url-form button{min-height:44px;height:44px;font-size:14px}
- .workspace.svg-mode .svg-url-form input{min-width:0}
- .workspace.svg-mode .svg-url-form #load-svg-url{flex:0 0 120px;width:120px;padding-inline:20px}
+  .workspace .dropzone,.workspace.svg-mode .dropzone{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 14px;min-height:104px;padding:16px 20px;align-content:center;justify-items:start}
+  .workspace .upload-icon{grid-column:1;grid-row:1/3;margin:0;align-self:center}
+  .workspace .dropzone h2{grid-column:2;text-align:left;font-size:20px}
+  .workspace .dropzone .format-hint{grid-column:2;margin:0;text-align:left}
+  .workspace.svg-mode .svg-url-form input,.workspace.svg-mode .svg-url-form button{min-height:44px;height:44px;font-size:14px}
+  .workspace.svg-mode .svg-url-form input{min-width:0}
+  .workspace.svg-mode .svg-url-form #load-svg-url{flex:0 0 120px;width:120px;padding-inline:20px}
 }
-
-/* Shared label hierarchy, including the legacy ID-scoped video label. */
 .workspace .settings :is(legend,.field-label,.svg-output-options label),
 .workspace .settings #output-field>.field-label{font-size:14px;font-weight:600;line-height:1.5;color:var(--ink);margin:0 0 10px;padding:0}
 .workspace .settings :is(.size-input,.svg-width-row,.full-select,.svg-output-options select){border-color:#e3e0da;border-radius:10px}
-/* Browser modifier shortcuts must not turn pointer focus into a blue box. */
 html:not(.keyboard-navigation) :is(button,a,input,select,summary):focus-visible{outline:none;box-shadow:none}
 html.keyboard-navigation .tool-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-4px;border-radius:4px}
-
 @media(min-width:721px) and (max-width:1100px){
- .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:132px}
- .workspace .dropzone .format-hint span{text-align:left}
+  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:132px}
+  .workspace .dropzone .format-hint span{text-align:left}
 }
-
-/* A fixed upload frame and a shared action baseline across processing modes. */
 .intro h1,.intro h1 span{letter-spacing:1px}
 .workspace .dropzone h2,.workspace .dropzone h2 :is(#choose,#psd-choose){letter-spacing:1px}
 .workspace .settings .start.is-empty:disabled{background:#a6a29e;color:#fff}
-.workspace .settings #output[hidden]{display:none!important}
+.workspace .settings #output[hidden]{display:none}
 html.keyboard-navigation .compression-options input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
 html:not(.keyboard-navigation) .compression-options input:focus-visible+span{outline:none}
-.workspace .settings-controls{display:flex;flex-direction:column;min-height:280px}
-/* Desktop action baseline is a shared fixed track, not a minimum that grows per mode. */
+.workspace .settings-controls{display:flex;flex-direction:column}
 @media(min-width:721px){
- .workspace .settings-controls{height:300px;min-height:300px;flex:none}
- .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:12px}
- .workspace .settings .settings-summary{margin-bottom:12px}
- .workspace .settings .target-controls{gap:8px}
- .workspace .settings .presets button{height:40px}
+  .workspace .settings-controls{flex:none}
+  .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:12px}
+  .workspace .settings .settings-summary{margin-bottom:12px}
+  .workspace .settings .target-controls{gap:8px}
+  .workspace .settings .presets button{height:40px}
 }
 .workspace:not(.convert-mode) .settings #output-note{display:none}
 .workspace .settings .processing-help #output-note{margin:0}
 .workspace .settings #output-field .compression-options span{font-size:14px}
 .workspace .settings-controls>.settings-summary{margin-top:auto;padding-top:12px}
 @media(min-width:721px){
- .workspace .workspace-body{max-height:none;overflow:visible}
- .workspace .dropzone,.workspace.svg-mode .dropzone{height:150px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:14px 18px}
- .workspace .upload-icon{margin:0 0 12px;width:28px;height:28px}
- .workspace .dropzone h2{font-size:20px;line-height:1.5;text-align:center}
- .workspace .dropzone .format-hint{margin:12px 0 0;text-align:center}
- .workspace .dropzone .format-hint span{display:inline;margin-left:12px;padding-left:12px;border-left:1px solid #d6d3ce;text-align:center}
- .workspace>.tool-tabs{gap:24px}
+  .workspace .workspace-body{max-height:none;overflow:visible}
+  .workspace .dropzone,.workspace.svg-mode .dropzone{height:150px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:14px 18px}
+  .workspace .upload-icon{margin:0 0 12px;width:28px;height:28px}
+  .workspace .dropzone h2{font-size:20px;line-height:1.5;text-align:center}
+  .workspace .dropzone .format-hint{margin:12px 0 0;text-align:center}
+  .workspace .dropzone .format-hint span{display:inline;margin-left:12px;padding-left:12px;border-left:1px solid #d6d3ce;text-align:center}
+  .workspace>.tool-tabs{gap:24px}
 }
 .psd-mode>.work-area,.psd-mode>.work-sidebar{display:none}
 .workspace>.psd-panel:not([hidden]){display:contents}
-.workspace>.psd-panel[hidden]{display:none!important}
+.workspace>.psd-panel[hidden]{display:none}
 .psd-intro>svg{width:32px;height:32px;color:var(--blue);margin-bottom:20px}
-
 .psd-status{display:inline-block;background:#eeece8;color:#6c6a74;font-size:12px;padding:4px 10px;border-radius:4px}
 .psd-intro p{font-size:14px;line-height:1.9;color:var(--muted);max-width:36em;margin:20px 0 0}
 .psd-requirements h3{font-size:14px;font-weight:600;margin:0 0 12px}
 .psd-requirements dt{font-size:14px}
 .psd-requirements dd{font-size:13px;line-height:1.8}
-@media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}}
-@media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.workspace .settings-controls{min-height:280px}}
-
-/* Keep desktop viewport fixed; compact always-visible help without clipping content. */
+@media(max-width:900px){
+  .workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}
+  .workspace .tool-tab{font-size:13px;gap:6px}
+}
+@media(max-width:720px){
+  .workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}
+  .workspace .tool-tab{flex-shrink:0}
+}
 .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
 @media(min-width:721px){
- .workspace .settings{padding-block:16px}
- .workspace .settings-controls{height:260px;min-height:260px}
- .workspace .settings-controls>.settings-summary{padding-top:8px;margin-bottom:10px}
- .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:8px}
- .workspace .settings .compression-options span{padding-block:6px}
- .workspace .settings .target-controls{gap:6px}
- .workspace .settings .presets button{height:36px}
- .workspace .settings .processing-help{margin-top:8px}
- .workspace .settings .settings-explanation{gap:4px;margin-top:4px;padding-top:6px}
- .workspace .settings .settings-explanation .notice p>span{display:inline;margin-left:0}
- .workspace .settings .settings-explanation .notice p>span::before{content:"，"}
- .workspace .settings .settings-explanation .notice{gap:6px}
- .workspace .settings .settings-explanation .notice>svg{display:none}
- .workspace .work-sidebar{overflow-y:auto;overscroll-behavior:contain}
+  .workspace .settings{padding-block:16px}
+  .workspace .settings-controls>.settings-summary{padding-top:8px;margin-bottom:10px}
+  .workspace .settings #compression-method,.workspace .settings .constraints-group{margin-bottom:8px}
+  .workspace .settings .compression-options span{padding-block:6px}
+  .workspace .settings .target-controls{gap:6px}
+  .workspace .settings .presets button{height:36px}
+  .workspace .settings .processing-help{margin-top:8px}
+  .workspace .settings .settings-explanation{gap:4px;margin-top:4px;padding-top:6px}
+  .workspace .settings .settings-explanation .notice p>span{display:inline;margin-left:0}
+  .workspace .settings .settings-explanation .notice p>span::before{content:"，"}
+  .workspace .settings .settings-explanation .notice{gap:6px}
+  .workspace .settings .settings-explanation .notice>svg{display:none}
+  .workspace .work-sidebar{overflow-y:auto;overscroll-behavior:contain}
 }
 @media(min-width:721px) and (max-height:740px){
- .workspace .settings{padding-block:10px}
- .workspace .settings-controls{height:250px;min-height:250px}
- .workspace .settings .process-group .start{height:46px;min-height:46px}
- .workspace .settings .settings-explanation{gap:3px;padding-top:4px;margin-top:3px}
+  .workspace .settings{padding-block:10px}
+  .workspace .settings .process-group .start{height:46px;min-height:46px}
+  .workspace .settings .settings-explanation{gap:3px;padding-top:4px;margin-top:3px}
 }
-
-/* Shared compact input scale across all four tools, including SVG URL. */
 .workspace .settings :is(.target-controls .size-input,.full-select,.svg-width-row,.svg-output-options select){height:var(--field-height);min-height:var(--field-height)}
-.workspace .settings .size-input select{height:calc(var(--field-height) - 2px)}
 .workspace .svg-url-form input{height:var(--field-height);min-height:var(--field-height);padding-block:8px}
-
-/* Shared optical alignment and spacing between independent setting groups. */
-.workspace{--setting-group-gap:24px;--setting-label-gap:10px}
 .workspace .settings :is(.full-select,.svg-output-options select){padding:0 32px 0 12px;line-height:normal;font-weight:400;box-sizing:border-box;background-position:right 11px center}
 .workspace .settings .size-input select{padding-block:0;line-height:normal}
-.workspace .settings :is(.size-input input,.svg-width-row input){padding-block:0;line-height:normal;margin-block:0;align-self:center}
+.workspace .settings :is(.size-input input,.svg-width-row input){padding-block:0;margin-block:0;align-self:center}
 .workspace .settings :is(legend,.field-label,.svg-output-options label),.workspace .settings #output-field>.field-label{margin-bottom:var(--setting-label-gap)}
 .workspace .settings :is(#compression-method,.constraints-group){margin-bottom:var(--setting-group-gap)}
-.workspace .settings .svg-settings{gap:var(--setting-group-gap)}
-
-/* One upload composition; no mode-specific heading margins or flex sizing. */
 .workspace .dropzone h2{margin:0;flex:none}
 .workspace .dropzone .upload-icon,.workspace .dropzone .format-hint{flex:none}
 .workspace .settings :is(#compression-method,.constraints-group):not([hidden]){flex-shrink:0;margin-bottom:var(--setting-group-gap)}
 .workspace .settings .compression-fields{flex-shrink:0}
-
 .workspace :is(#message,#psd-message):empty{display:none}
-
-/* Canonical right-sidebar design tokens for every tool. */
-.workspace{
- --field-height:44px;--setting-group-gap:24px;--setting-label-gap:10px;
- --control-gap:8px;--field-column-gap:12px;--field-radius:10px;
- --field-border:#e3e0da;--field-text-size:16px;--field-label-size:14px;
- --field-caption-size:12px;--choice-text-size:14px;--preset-height:36px;
- --segment-height:44px;--setting-track:260px;
-}
-.workspace .settings :is(legend,.field-label,.svg-output-options label),.workspace .settings #output-field>.field-label{
- display:flex;align-items:center;justify-content:flex-start;gap:10px;
- font-family:inherit;font-size:var(--field-label-size);font-weight:600;
- color:var(--ink);line-height:1.5;margin:0 0 var(--setting-label-gap);padding:0;max-width:none;
-}
+.workspace{--field-height:44px;--setting-group-gap:24px;--setting-label-gap:10px;--control-gap:8px;--field-column-gap:12px;--field-radius:10px;--field-border:#e3e0da;--field-text-size:16px;--field-label-size:14px;--field-caption-size:12px;--choice-text-size:14px;--preset-height:36px;--segment-height:44px}
+.workspace .settings :is(legend,.field-label,.svg-output-options label),.workspace .settings #output-field>.field-label{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-family:inherit;font-size:var(--field-label-size);font-weight:600;color:var(--ink);line-height:1.5;margin:0 0 var(--setting-label-gap);padding:0;max-width:none}
 .workspace .settings .field-label span{font-family:inherit;font-size:var(--field-caption-size);font-weight:400;line-height:1.5;color:var(--muted)}
-.workspace .settings :is(.target-controls .size-input,.svg-width-row,.full-select,.svg-output-options select){
- box-sizing:border-box;width:100%;min-width:0;height:var(--field-height);min-height:var(--field-height);
- border:1px solid var(--field-border);border-radius:var(--field-radius);background-color:#fff;margin:0;
-}
+.workspace .settings :is(.target-controls .size-input,.svg-width-row,.full-select,.svg-output-options select){box-sizing:border-box;width:100%;min-width:0;height:var(--field-height);min-height:var(--field-height);border:1px solid var(--field-border);border-radius:var(--field-radius);background-color:#fff;margin:0}
 .workspace .settings :is(.size-input,.svg-width-row){display:flex;align-items:center;padding:0;overflow:hidden;gap:0}
-.workspace .settings :is(.size-input input,.svg-width-row input){
- flex:1;min-width:0;width:100%;height:100%;box-sizing:border-box;border:0;background:transparent;
- padding:0 14px;margin:0;font-family:inherit;font-size:var(--field-text-size);font-weight:400;
- color:var(--ink);line-height:normal;letter-spacing:normal;font-variant-numeric:tabular-nums;appearance:textfield;
-}
+.workspace .settings :is(.size-input input,.svg-width-row input){flex:1;min-width:0;width:100%;height:100%;box-sizing:border-box;border:0;background:transparent;padding:0 14px;margin:0;font-family:inherit;font-size:var(--field-text-size);font-weight:400;color:var(--ink);line-height:normal;letter-spacing:normal;font-variant-numeric:tabular-nums;appearance:textfield}
 .workspace .settings :is(.size-input input,.svg-width-row input)::-webkit-inner-spin-button{appearance:none}
 .workspace .settings :is(.size-input input,.svg-width-row input)::placeholder{font-size:inherit;color:#817e86;opacity:1}
 .workspace .settings .svg-width-row span{flex:none;padding:0 14px 0 0;font-size:var(--field-caption-size);font-weight:400;line-height:1.5;color:var(--muted)}
-.workspace .settings :is(.size-input select,.full-select,.svg-output-options select){
- font-family:inherit;font-size:var(--field-text-size);font-weight:400;color:var(--ink);line-height:normal;letter-spacing:normal;
- padding:0 32px 0 12px;background-position:right 11px center;
-}
+.workspace .settings :is(.size-input select,.full-select,.svg-output-options select){font-family:inherit;font-size:var(--field-text-size);font-weight:400;color:var(--ink);line-height:normal;letter-spacing:normal;padding:0 32px 0 12px;background-position:right 11px center}
 .workspace .settings .size-input select{height:calc(var(--field-height) - 2px);border:0;border-left:1px solid #eeece8;border-radius:0;margin:0;min-width:70px}
-.workspace .settings .compression-options{
- box-sizing:border-box;min-height:var(--segment-height);height:var(--segment-height);padding:4px;gap:4px;border-radius:8px;background:#eeece8;
-}
+.workspace .settings .compression-options{box-sizing:border-box;min-height:var(--segment-height);height:var(--segment-height);padding:4px;gap:4px;border-radius:8px;background:#eeece8}
 .workspace .settings .compression-options label{display:flex;min-width:0;height:100%}
-.workspace .settings .compression-options span{
- box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:100%;
- border:1px solid transparent;border-radius:5px;padding:0 4px;font-family:inherit;font-size:var(--choice-text-size);
- font-weight:400;line-height:1.5;color:#6c6a74;text-align:center;
-}
+.workspace .settings .compression-options span{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:1px solid transparent;border-radius:5px;padding:0 4px;font-family:inherit;font-size:var(--choice-text-size);font-weight:400;line-height:1.5;color:#6c6a74;text-align:center}
 .workspace .settings .compression-options input:checked+span{background:#fff;border-color:var(--field-border);color:var(--blue);font-weight:600}
 .workspace .settings .compression-options input:disabled+span{opacity:.6;cursor:not-allowed}
 .workspace .settings .presets{display:flex;gap:var(--control-gap);margin:0;max-width:none}
-.workspace .settings .presets button{
- box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;
- height:var(--preset-height);min-height:var(--preset-height);border:1px solid var(--field-border);border-radius:9px;
- background:#fff;color:var(--ink);font-family:inherit;font-size:var(--choice-text-size);font-weight:400;line-height:1.5;padding:0 4px;
-}
+.workspace .settings .presets button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;height:var(--preset-height);min-height:var(--preset-height);border:1px solid var(--field-border);border-radius:9px;background:#fff;color:var(--ink);font-family:inherit;font-size:var(--choice-text-size);font-weight:400;line-height:1.5;padding:0 4px}
 .workspace .settings .presets button.selected{background:#eceefc;border-color:#989ee9;color:var(--blue);font-weight:600}
 .workspace .settings .presets button:hover:enabled{border-color:#989ee9;background:#f5f4fc}
 .workspace .settings .presets button.selected:hover:enabled{background:#eceefc}
@@ -396,21 +337,17 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .settings .setting-group{flex:none;min-width:0}
 .workspace .settings .setting-group+.setting-group{margin-top:var(--setting-group-gap)}
 .workspace .settings :is(#compression-method,.constraints-group):not([hidden]){margin:0 0 var(--setting-group-gap);flex:none}
-.workspace .settings .settings-controls{gap:0}
-.workspace .settings .settings-controls>.settings-summary{margin:auto 0 0;padding:8px 0 10px;flex:none}
 .workspace .settings .settings-summary{font-family:inherit;font-size:13px;line-height:1.8;color:#514f59}
 .workspace .settings .quality-note{margin:var(--control-gap) 0 0}
 .workspace .settings .start:disabled{background:#a6a29e;color:#fff;opacity:1;box-shadow:none}
-.workspace .settings .processing-help{margin-top:10px}
 @media(min-width:721px){
- .workspace .settings-controls{height:auto;min-height:var(--setting-track);flex:none}
- .workspace .settings .settings-controls>.settings-summary{padding-top:8px}
+  .workspace .settings-controls{flex:none}
+  .workspace .settings .settings-controls>.settings-summary{padding-top:8px}
 }
-@media(min-width:721px) and (max-height:740px){.workspace{--setting-track:250px}}
-@media(max-width:720px){.workspace .settings-controls{height:auto;min-height:0}.workspace .settings .settings-controls>.settings-summary{margin-top:16px}}
-
-/* Compact file results; the queue itself may grow, but a file row never stretches. */
-.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;align-items:start;min-height:0;height:auto;padding:15px 0}
+@media(max-width:720px){
+  .workspace .settings .settings-controls>.settings-summary{margin-top:16px}
+}
+.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;min-height:0;height:auto;padding:15px 0}
 .workspace .queue .file-row .thumbnail{width:36px;height:36px}
 .workspace .queue .file-name{font-size:13px;line-height:1.45;margin:0 0 2px}
 .workspace .queue :is(.file-meta,.file-status){font-size:12px;line-height:1.5;margin:0}
@@ -418,40 +355,39 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .queue .file-details details{margin:0;min-width:0}
 .workspace .queue .file-details details summary{margin:3px 0 0;line-height:1.4;font-size:11px;width:fit-content}
 .workspace .queue .row-actions{align-self:start;align-items:center;min-height:36px;gap:8px}
-.workspace .queue .download{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;padding:0 12px;font-size:13px;font-weight:500;line-height:1.4;border-radius:6px;white-space:nowrap}.workspace .queue .download:hover{background:#eceefc;border-color:#989ee9}
-@media(min-width:721px){.workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:128px;min-height:128px}.workspace .queue:not(:has(.empty)){flex:0 1 auto;min-height:0}.workspace .queue-section:has(#download-zip:not([hidden])) .queue{max-height:100%}}
-@media(max-width:720px){.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr);row-gap:4px}.workspace .queue .row-actions{grid-column:2;min-height:0}}
-
-/* Keep scroll thumb geometry identical on pointer enter/leave, including macOS. */
+.workspace .queue .download{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;padding:0 12px;font-size:13px;font-weight:500;line-height:1.4;border-radius:6px;white-space:nowrap}
+.workspace .queue .download:hover{background:#eceefc;border-color:#989ee9}
+@media(min-width:721px){
+  .workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:128px;min-height:128px}
+  .workspace .queue:not(:has(.empty)){flex:0 1 auto;min-height:0}
+  .workspace .queue-section:has(#download-zip:not([hidden])) .queue{max-height:100%}
+}
+@media(max-width:720px){
+  .workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr);row-gap:4px}
+  .workspace .queue .row-actions{grid-column:2;min-height:0}
+}
 .workspace :is(.queue,.work-area){scrollbar-width:thin;scrollbar-color:#c5c1ba transparent}
 @supports selector(::-webkit-scrollbar){
- .workspace :is(.queue,.work-area){scrollbar-width:auto;scrollbar-color:auto}
- .workspace :is(.queue,.work-area)::-webkit-scrollbar{width:6px;height:6px}
- .workspace :is(.queue,.work-area)::-webkit-scrollbar-track{background:transparent}
- .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb{background:#c5c1ba;border:0;border-radius:6px}
- .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb:hover{background:#a6a19a}
- .workspace :is(.queue,.work-area)::-webkit-scrollbar-corner{background:transparent}
+  .workspace :is(.queue,.work-area){scrollbar-width:auto;scrollbar-color:auto}
+  .workspace :is(.queue,.work-area)::-webkit-scrollbar{width:6px;height:6px}
+  .workspace :is(.queue,.work-area)::-webkit-scrollbar-track{background:transparent}
+  .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb{background:#c5c1ba;border:0;border-radius:6px}
+  .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb:hover{background:#a6a19a}
+  .workspace :is(.queue,.work-area)::-webkit-scrollbar-corner{background:transparent}
 }
-
-/* Keep the right panel compact; reserve scrolling only for genuine overflow. */
 @media(min-width:721px){
- .workspace .settings .settings-controls>.settings-summary{padding-bottom:4px}
- .workspace .settings .processing-help{margin-top:8px}
- .workspace .settings .settings-explanation{gap:3px}
- .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.45}
- .workspace .work-sidebar{scrollbar-width:auto;scrollbar-color:auto}
+  .workspace .settings .settings-controls>.settings-summary{padding-bottom:4px}
+  .workspace .settings .processing-help{margin-top:8px}
+  .workspace .settings .settings-explanation{gap:3px}
+  .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.45}
+  .workspace .work-sidebar{scrollbar-width:auto;scrollbar-color:auto}
 }
-
-/* Warm neutral palette; keep existing geometry and interaction hierarchy. */
-.workspace .work-sidebar{background:#f8f7f4}
 .workspace .queue:has(.empty){background:#f8f7f4}
 .workspace .dropzone,.workspace.svg-mode .dropzone{background:#f5f4fc;border-color:#c9c9e5}
 .workspace .dropzone.dragging,.workspace.svg-mode .dropzone.dragging{background:#eceefc;border-color:var(--blue)}
 .workspace .settings .primary:disabled,.workspace .settings .start.is-empty{background:#e0e2fa;color:#414dbb;opacity:1}
 .workspace .settings .primary:disabled:not(.is-empty){background:#e5e2dd;color:#716e69}
 .workspace .tool-tab:not(.active){color:#6c6a74}
-
-/* Reference visual direction: soft standalone surfaces, warm neutral typography. */
 header .brand{gap:12px}
 header .brand-icon{background:var(--blue);border-radius:10px}
 header .brand-icon svg{width:30px;height:30px}
@@ -469,89 +405,83 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
 .workspace .empty{gap:8px}
 .workspace .empty>svg{display:block;width:24px;height:24px;color:#a29f99;margin:0}
 .workspace .empty p span{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
-@media(max-width:720px){.workspace>.tool-tabs{gap:5px;padding-inline:12px}.workspace .tool-tab{padding:8px 10px}.workspace .work-sidebar{margin:0 16px 16px;border-radius:16px}header .brand-icon svg{width:26px;height:26px}}
-
-
-/* Quiet interaction feedback; no geometry changes or disabled-control motion. */
+@media(max-width:720px){
+  .workspace>.tool-tabs{gap:5px;padding-inline:12px}
+  .workspace .tool-tab{padding:8px 10px}
+  .workspace .work-sidebar{margin:0 16px 16px;border-radius:16px}
+  header .brand-icon svg{width:26px;height:26px}
+}
 :where(header,main,footer) :is(button,a,summary){-webkit-tap-highlight-color:#505dd91c;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease}
 .workspace .compression-options label span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
 @media(hover:hover) and (pointer:fine){
- header .brand:hover .brand-icon{background:#414dc3}
- header .brand-icon{transition:background-color 160ms ease}
- footer a:hover{color:var(--blue)}
- .workspace :is(#choose,#psd-choose):hover:enabled,.workspace .settings-details>summary:hover{color:#414dc3;text-decoration-thickness:2px}
- .workspace .primary:hover:enabled{background:#414dc3;box-shadow:none}
- .workspace .tool-tab:not(.active):hover:enabled{background:#f0eef9;color:var(--blue)}
- .workspace .tool-tab.active:hover:enabled{background:#e3e5fa}
- .workspace .compression-options label:has(input:enabled):hover span{color:var(--blue);background:#f5f4fc}
- .workspace .compression-options label:has(input:checked:enabled):hover span{background:#fff}
- .workspace :is(#load-svg-url,#download-zip):hover:enabled{background:#e0e2fa;color:#414dbb;border-color:#989ee9}
- .workspace .icon-button:hover:enabled{background:#eceefc;color:var(--blue)}
- .workspace .queue .download[href]:hover{background:#eceefc;border-color:#989ee9;color:#414dbb}
+  header .brand:hover .brand-icon{background:#414dc3}
+  header .brand-icon{transition:background-color 160ms ease}
+  footer a:hover{color:var(--blue)}
+  .workspace .primary:hover:enabled{background:#414dc3;box-shadow:none}
+  .workspace .tool-tab:not(.active):hover:enabled{background:#f0eef9;color:var(--blue)}
+  .workspace .tool-tab.active:hover:enabled{background:#e3e5fa}
+  .workspace .compression-options label:has(input:enabled):hover span{color:var(--blue);background:#f5f4fc}
+  .workspace .compression-options label:has(input:checked:enabled):hover span{background:#fff}
+  .workspace :is(#load-svg-url,#download-zip):hover:enabled{background:#e0e2fa;color:#414dbb;border-color:#989ee9}
+  .workspace .icon-button:hover:enabled{background:#eceefc;color:var(--blue)}
+  .workspace .queue .download[href]:hover{background:#eceefc;border-color:#989ee9;color:#414dbb}
 }
 .workspace :is(.button,.download,.tool-tab,.icon-button,.presets button):is(button:enabled,a[href]):active{opacity:.8;box-shadow:none}
 .workspace .compression-options label:has(input:enabled):active span{opacity:.8}
-.workspace :is(#choose,#psd-choose,.text-button):active:enabled,.workspace .settings-details>summary:active,footer a:active,header .brand:active{opacity:.72}
-
-/* Optical alignment of the bilingual brand lockup and mode-specific empty icons. */
 header .brand b{display:flex;align-items:center;line-height:1}
 header .brand b span{display:inline-flex;align-items:center;align-self:center;line-height:1;min-height:16px;transform:translateY(1px)}
 .workspace .empty .empty-ps-mark{display:grid;place-items:center;width:24px;height:24px;border:1.5px solid #a29f99;border-radius:5px;color:#a29f99;font-size:13px;font-weight:600;line-height:1;letter-spacing:-.03em}
-
-/* Restore visible guidance and keep scrolling inside an inset rounded panel. */
 .workspace .work-sidebar{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
 .workspace .work-sidebar .settings{box-sizing:border-box;width:100%;min-width:0;flex:0 0 auto;padding:20px 24px;background:transparent}
-.workspace .settings .settings-details>h3{color:var(--muted);font-size:12px;font-weight:400;line-height:1.5;margin:0}
 .workspace .settings .settings-explanation{display:flex;min-width:0;overflow-wrap:anywhere;gap:4px}
 .workspace .settings .settings-explanation :is(p,span){max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
 .workspace .settings .settings-explanation .notice{min-width:0}
 .workspace .settings .settings-explanation .notice p{flex:1;min-width:0}
 .workspace .empty>svg,.workspace .empty>.empty-ps-mark{box-sizing:border-box;width:24px;height:24px;flex:0 0 24px;margin:0;align-self:center}
 .workspace .empty>svg{stroke-width:1.7}
-@media(min-width:721px) and (max-height:740px){.workspace .work-sidebar .settings{padding-block:16px}}
-@media(max-width:720px){.workspace .work-sidebar{overflow:visible}.workspace .work-sidebar .settings{padding:20px}}
-
-/* Static tool layout: only user-triggered state feedback, no entrance or geometry animation. */
+@media(min-width:721px) and (max-height:740px){
+  .workspace .work-sidebar .settings{padding-block:16px}
+}
+@media(max-width:720px){
+  .workspace .work-sidebar{overflow:visible}
+  .workspace .work-sidebar .settings{padding:20px}
+}
 .workspace .dropzone{transition:background-color 160ms ease,border-color 160ms ease}
 .workspace .primary:hover:enabled{box-shadow:none}
 .workspace .settings-controls{box-sizing:border-box}
 @media(min-width:721px){
- .workspace{--setting-track:300px}
- .workspace .settings .settings-controls{height:var(--setting-track);min-height:var(--setting-track);flex:none;overflow:visible}
- .workspace .settings-controls>.settings-summary{margin-top:auto}
+  .workspace .settings .settings-controls{flex:none}
+  .workspace .settings-controls>.settings-summary{margin-top:auto}
 }
-@media(max-width:720px){.workspace .settings .settings-controls{height:auto;min-height:300px}}
-@keyframes setting-state-in{from{opacity:.55}to{opacity:1}}
-@media(prefers-reduced-motion:no-preference){.workspace .setting-state-in{animation:setting-state-in 160ms ease-out both}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-
-/* Let the workspace grow to fit the complete settings panel, never scroll inside it. */
-@media(min-width:721px){
- html{height:auto;min-height:100%;overflow-y:auto;overscroll-behavior:auto}
- body{height:auto;min-height:100dvh;overflow:visible}
- main{flex:1 0 auto;min-height:0}
- .workspace{flex:1 0 auto;min-height:calc(100dvh - 240px);height:auto;grid-template-rows:auto minmax(min-content,1fr)}
- .workspace .work-sidebar{overflow:visible;min-height:0}
- .workspace .work-sidebar .settings{flex:none}
- .workspace .settings .settings-controls{height:auto;min-height:var(--setting-track)}
- .workspace{--setting-track:260px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow:visible}
- .workspace .queue{max-height:360px;overflow:auto}
- .workspace .queue-section{overflow:visible}
+@keyframes setting-state-in{
+  from{opacity:.55}
+  to{opacity:1}
 }
-
-/* Intentional press feedback: only enabled small interactive controls scale. */
 @media(prefers-reduced-motion:no-preference){
- .workspace :is(button,a.download[href]):not(:disabled){transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease,transform 150ms ease}
- .workspace :is(button:enabled,a.download[href]):active{transform:scale(.97);opacity:1}
- .workspace .compression-options label:has(input:enabled) span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,transform 150ms ease}
- .workspace .compression-options label:has(input:enabled):active span{transform:scale(.97);opacity:1}
+  .workspace .setting-state-in{animation:setting-state-in 160ms ease-out both}
 }
-
-/* Compact populated queues; no outer table frame. */
-.workspace .queue-heading{gap:8px;min-height:36px}
-.workspace .queue-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
-.workspace .queue-heading #download-zip{min-height:32px;font-size:12px;padding:5px 10px;border:0;background:#eceefc;color:var(--blue)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@media(min-width:721px){
+  html{height:auto;min-height:100%;overflow-y:auto;overscroll-behavior:auto}
+  body{height:auto;min-height:100dvh;overflow:visible}
+  main{flex:1 0 auto;min-height:0}
+  .workspace{flex:1 0 auto;min-height:calc(100dvh - 240px);height:auto;grid-template-rows:auto minmax(min-content,1fr)}
+  .workspace .work-sidebar{overflow:visible;min-height:0}
+  .workspace .work-sidebar .settings{flex:none}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow:visible}
+  .workspace .queue{max-height:360px;overflow:auto}
+  .workspace .queue-section{overflow:visible}
+}
+@media(prefers-reduced-motion:no-preference){
+  .workspace :is(button,a.download[href]):not(:disabled){transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease,transform 150ms ease}
+  .workspace :is(button:enabled,a.download[href]):active{transform:scale(.97);opacity:1}
+  .workspace .compression-options label:has(input:enabled) span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,transform 150ms ease}
+  .workspace .compression-options label:has(input:enabled):active span{transform:scale(.97);opacity:1}
+}
+.workspace .queue-heading-actions{justify-content:flex-end}
+.workspace .queue-heading #download-zip{font-size:12px;border:0;background:#eceefc;color:var(--blue)}
 .workspace .queue-section:has(#download-zip:not([hidden])){flex-basis:auto;min-height:0}
 .workspace #zip-status{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
 .workspace #zip-status:empty{display:none}
@@ -574,93 +504,74 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .queue.fade-bottom{mask-image:linear-gradient(#000,#000 calc(100% - 16px),transparent)}
 .workspace .queue.fade-top.fade-bottom{mask-image:linear-gradient(transparent,#000 16px,#000 calc(100% - 16px),transparent)}
 .workspace .queue:focus-within{mask-image:none}
-.workspace .settings .help-brief{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 4px;overflow-wrap:anywhere}
-.workspace .settings .settings-details>summary{color:var(--blue);font-size:12px;line-height:1.5;cursor:pointer;margin:0;width:fit-content}
-.workspace .settings .settings-details:not([open])>.settings-explanation{display:none}
-.workspace .settings .settings-details[open]>.settings-explanation{margin-top:6px}
-@media(max-width:720px){.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.workspace .queue .row-actions{grid-column:3;gap:4px}.workspace .queue-heading-actions{gap:4px}.workspace .queue-heading #download-zip{padding-inline:6px}.workspace .queue .psd-row-actions{gap:8px}}
-
-/* Stable action rail: explanatory copy follows controls; batch summary precedes CTA. */
-.workspace .settings .settings-controls>.settings-summary{margin:12px 0 0;padding:0}
-.workspace .settings .process-group{border-top:1px solid #eee9e1;padding-top:10px;gap:6px}
-.workspace .settings .action-summary{font-size:12px;line-height:1.5;color:var(--muted);margin:0;min-height:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}
+  .workspace .queue .row-actions{grid-column:3;gap:4px}
+  .workspace .queue-heading-actions{gap:4px}
+  .workspace .queue-heading #download-zip{padding-inline:6px}
+  .workspace .queue .psd-row-actions{gap:8px}
+}
+.workspace .settings .process-group{border-top:1px solid #eee9e1;padding-top:10px}
 .workspace .settings .ready-hint{margin:0}
 @media(min-width:721px) and (min-height:700px){
- html{height:100%;overflow:hidden;overscroll-behavior:none}
- body{height:100dvh;min-height:0;overflow:hidden}
- main{flex:1 1 0;min-height:0}
- .workspace{flex:1 1 0;min-height:0;height:auto;grid-template-rows:48px minmax(0,1fr);--setting-track:260px}
- .workspace>.tool-tabs{height:48px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;overflow:hidden}
- .workspace .workspace-body{flex:0 0 auto;max-height:none}
- .workspace .queue-section,.workspace .queue-section:has(#download-zip:not([hidden])){flex:1 1 0;min-height:0;overflow:hidden}
- .workspace .queue,.workspace .queue:has(.file-row),.workspace .queue:has(.psd-document){flex:1 1 0;min-height:0;max-height:none;overflow:auto}
- .workspace .work-sidebar{min-height:0;overflow:visible}
- .workspace .work-sidebar .settings{padding:16px 24px}
- .workspace .settings .settings-controls{height:var(--setting-track);min-height:var(--setting-track)}
- .workspace .settings .settings-details{position:relative}
- .workspace .settings .settings-details[open]>.settings-explanation{position:absolute;right:0;bottom:calc(100% + 8px);width:100%;max-height:240px;overflow:auto;padding:12px;background:#fff;border:1px solid #e3e0da;border-radius:10px;box-shadow:0 4px 20px #29283015;z-index:5}
- .workspace .settings .settings-details[open]{width:100%}
+  html{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{height:100dvh;min-height:0;overflow:hidden}
+  main{flex:1 1 0;min-height:0}
+  .workspace{flex:1 1 0;min-height:0;height:auto;grid-template-rows:48px minmax(0,1fr)}
+  .workspace>.tool-tabs{height:48px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;overflow:hidden}
+  .workspace .workspace-body{flex:0 0 auto;max-height:none}
+  .workspace .queue-section,.workspace .queue-section:has(#download-zip:not([hidden])){flex:1 1 0;min-height:0;overflow:hidden}
+  .workspace .queue,.workspace .queue:has(.file-row),.workspace .queue:has(.psd-document){flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+  .workspace .work-sidebar{min-height:0;overflow:visible}
+  .workspace .work-sidebar .settings{padding:16px 24px}
+  .workspace .settings .settings-details{position:relative}
 }
 @media(min-width:721px) and (min-height:700px) and (max-height:800px){
- .workspace{--setting-track:234px;--setting-group-gap:18px}
- .workspace .work-sidebar .settings{padding-block:12px}
- .workspace .settings .processing-help{margin-top:6px}
- .workspace .settings .process-group{padding-top:8px;gap:4px}
- .workspace .settings .settings-controls>.settings-summary{margin-top:8px}
+  .workspace{--setting-group-gap:18px}
+  .workspace .work-sidebar .settings{padding-block:12px}
+  .workspace .settings .processing-help{margin-top:6px}
+  .workspace .settings .process-group{padding-top:8px;gap:4px}
+  .workspace .settings .settings-controls>.settings-summary{margin-top:8px}
 }
-
-/* Both desktop columns start on the same grid line, in every mode. */
 @media(min-width:721px){
- .workspace{--column-top-inset:12px}
- .workspace>.work-area,.workspace>.psd-panel>.work-area{padding-top:var(--column-top-inset)}
- .workspace>.work-sidebar,.workspace>.psd-panel>.work-sidebar{margin-top:var(--column-top-inset)}
- .workspace .workspace-body{margin-top:0}
+  .workspace{--column-top-inset:12px}
+  .workspace>.work-area,.workspace>.psd-panel>.work-area{padding-top:var(--column-top-inset)}
+  .workspace>.work-sidebar,.workspace>.psd-panel>.work-sidebar{margin-top:var(--column-top-inset)}
+  .workspace .workspace-body{margin-top:0}
 }
-
-/* Same heading typography for both upload states; tighter populated queue spacing. */
-
-/* Secondary upload action and lighter primary hover. */
-@media(hover:hover) and (pointer:fine){.workspace .settings .primary.start:hover:enabled{background:#626ee0;color:#fff;box-shadow:none}}
-
-/* Processing tips: question-mark icon, no directional disclosure marker. */
-.workspace .settings .settings-details>summary{display:inline-flex;align-items:center;gap:5px;list-style:none;text-decoration:none;user-select:none}
-.workspace .settings .settings-details>summary::-webkit-details-marker{display:none}
-.workspace .settings .settings-details>summary::marker{content:''}
-.workspace .settings .settings-details>summary .help-icon{width:15px;height:15px;flex:none}
-.workspace .settings .settings-details>summary:hover,.workspace .settings .settings-details[open]>summary{color:#414dc3;text-decoration:none}
-
-/* Header actions share a single centerline; never inherit the old bottom ZIP panel spacing. */
+@media(hover:hover) and (pointer:fine){
+  .workspace .settings .primary.start:hover:enabled{background:#626ee0;color:#fff;box-shadow:none}
+}
 .workspace .queue-heading{display:flex;align-items:center;justify-content:space-between;min-height:36px;gap:12px}
 .workspace .queue-heading h2{display:flex;align-items:center;gap:8px;margin:0;line-height:1.5}
-.workspace .queue-heading-actions{display:flex;align-items:center;gap:14px;margin:0;padding:0;min-height:36px}
+.workspace .queue-heading-actions{display:flex;gap:14px;margin:0;padding:0}
 .workspace .queue-heading #download-zip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;min-height:32px;line-height:1.5;margin:0;padding:0 10px;white-space:nowrap}
 .workspace .queue-heading :is(#clear,#psd-clear){display:inline-flex;align-items:center;justify-content:center;min-height:32px;line-height:1.5;margin:0;padding:0;white-space:nowrap}
-@media(max-width:720px){.workspace .queue-heading{gap:6px}.workspace .queue-heading-actions{gap:8px}.workspace .queue-heading #download-zip{padding-inline:6px}}
-
-/* ZIP and Clear share the exact same flex line and button text metrics. */
+@media(max-width:720px){
+  .workspace .queue-heading{gap:6px}
+  .workspace .queue-heading-actions{gap:8px}
+  .workspace .queue-heading #download-zip{padding-inline:6px}
+}
 .workspace .queue-heading-actions{align-items:center;flex-wrap:nowrap;min-height:32px}
 .workspace .queue-heading-actions>button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;max-height:32px;align-self:center;margin:0;font-family:inherit;font-size:12px;line-height:1.5;letter-spacing:0;vertical-align:middle;text-align:center;appearance:none}
 .workspace .queue-heading-actions>#download-zip{padding:0 10px;border:0;border-radius:8px;gap:0;font-weight:600;text-indent:0;transform:none}
 .workspace .queue-heading-actions>#clear{padding:0;font-weight:400}
-.workspace .queue-heading-actions>#download-zip[hidden]{display:none!important}
-@media(prefers-reduced-motion:no-preference){.workspace .queue-heading-actions>#download-zip:active:enabled{transform:scale(.97)}}
-
-/* Mode tabs: one text child, equal inline padding, no legacy icon gap. */
+.workspace .queue-heading-actions>#download-zip[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .workspace .queue-heading-actions>#download-zip:active:enabled{transform:scale(.97)}
+}
 .workspace>.tool-tabs>.tool-tab{display:inline-flex;align-items:center;justify-content:center;gap:0;text-align:center;box-sizing:border-box;padding:9px 12px;text-indent:0}
 .workspace>.tool-tabs>.tool-tab>span{display:block;text-align:center;white-space:nowrap;margin:0;padding:0;line-height:1.5}
-@media(max-width:720px){.workspace>.tool-tabs>.tool-tab{padding:8px 10px}}
-
-/* Shared intro spacing across viewport sizes. */
+@media(max-width:720px){
+  .workspace>.tool-tabs>.tool-tab{padding:8px 10px}
+}
 .intro{padding:20px 0}
-
-/* Add breathing room above the mode tabs without moving individual labels. */
 .workspace>.tool-tabs{padding-top:8px;height:56px;box-sizing:border-box}
-@media(min-width:721px) and (min-height:700px){.workspace{grid-template-rows:56px minmax(0,1fr)}}
-
-
-/* Restore the original settings / CTA / permanent explanation structure. */
-.workspace .settings .settings-controls{display:flex;flex-direction:column;height:auto;min-height:0;padding:0;position:static}
+@media(min-width:721px) and (min-height:700px){
+  .workspace{grid-template-rows:56px minmax(0,1fr)}
+}
+.workspace .settings .settings-controls{display:flex;flex-direction:column;padding:0}
 .workspace .settings .settings-controls>.settings-summary{position:static;margin:auto 0 0;padding:8px 0 10px;flex:none;min-height:0;font-size:13px;font-weight:400;line-height:1.8}
 .workspace .settings .process-group{border:0;padding:0;gap:0}
 .workspace .settings .processing-help{margin-top:10px}
@@ -668,18 +579,22 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .settings .settings-details>.settings-explanation{display:flex;position:static;margin-top:6px;gap:4px;border-top:1px solid #e3e0da;padding-top:6px;max-height:none;overflow:visible;background:transparent;box-shadow:none}
 .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
 @media(min-width:721px){
- .workspace{--setting-track:250px;--setting-group-gap:20px}
- .workspace .settings .settings-controls{min-height:var(--setting-track);height:auto}
- .workspace .settings .settings-controls>.settings-summary{margin-top:auto}
- .workspace .settings .psd-units+.target-controls{min-height:0}
- .workspace .work-sidebar .settings{padding-block:16px}
- .workspace .work-sidebar{overflow:visible}
+  .workspace{--setting-group-gap:20px}
+  .workspace .settings .settings-controls>.settings-summary{margin-top:auto}
+  .workspace .settings .psd-units+.target-controls{min-height:0}
+  .workspace .work-sidebar .settings{padding-block:16px}
+  .workspace .work-sidebar{overflow:visible}
 }
 @media(min-width:721px) and (max-height:820px){
- .workspace{--setting-track:230px;--setting-group-gap:14px}
- .workspace .work-sidebar .settings{padding-block:10px}
- .workspace .settings .processing-help{margin-top:6px}
- .workspace .settings .settings-details>.settings-explanation{gap:3px;padding-top:4px}
- .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.4}
+  .workspace{--setting-group-gap:14px}
+  .workspace .work-sidebar .settings{padding-block:10px}
+  .workspace .settings .processing-help{margin-top:6px}
+  .workspace .settings .settings-details>.settings-explanation{gap:3px;padding-top:4px}
+  .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.4}
 }
-@media(max-width:720px){.workspace .settings .settings-controls>.settings-summary{margin-top:16px}}
+@media(max-width:720px){
+  .workspace .settings .settings-controls>.settings-summary{margin-top:16px}
+}
+.workspace .settings .settings-controls{display:flex;flex-direction:column;height:292px;min-height:292px;box-sizing:border-box;flex:none}
+.workspace .settings .settings-controls>.settings-summary{margin-top:auto;flex:none}
+.workspace .settings .process-group{flex:none;border:0;padding:0}
