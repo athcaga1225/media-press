@@ -35,11 +35,16 @@ try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport });
     const runtimeErrors = [];
+    const failedRequests = [];
     page.on('pageerror', error => runtimeErrors.push(error.message));
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    page.on('requestfailed', request => failedRequests.push(request.url() + ': ' + request.failure()?.errorText));
+    await page.goto(url, { waitUntil: 'load' });
     await page.locator('#compress-tab').waitFor();
     // Initial HTML renders before Vite's module and event handlers are ready.
-    await page.waitForFunction(() => Boolean(document.querySelector('#dropzone .upload-icon svg')));
+    await page.waitForFunction(() => Boolean(document.querySelector('#dropzone .upload-icon svg')), null, { timeout: 5000 }).catch(async () => {
+      const scripts = await page.locator('script[src]').evaluateAll(nodes => nodes.map(n => n.src));
+      throw Error('Client did not start: ' + JSON.stringify({ scripts, runtimeErrors, failedRequests }));
+    });
     const baseline = [];
     for (const [mode, selector] of modes) {
       await page.locator(`[data-mode="${mode}"]`).click();
