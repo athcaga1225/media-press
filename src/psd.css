@@ -19,3 +19,5 @@
 .workspace .settings .psd-output-summary:has(#psd-target[hidden]):has(#psd-estimate:empty){display:none}
 .workspace .settings .psd-output-summary p{font:inherit;margin:0;color:inherit}
 .workspace .settings .psd-output-summary p:empty{display:none}
+
+#psd-document{padding:15px 0}
