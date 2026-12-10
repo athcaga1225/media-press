@@ -31,12 +31,22 @@ const modes = [
 let browser;
 try {
   await ready();
+  const indexResponse = await fetch(url);
+  const documentHTML = await indexResponse.text();
+  const scriptPath = documentHTML.match(/<script[^>]+src="([^"]+)"/)?.[1];
+  if (!scriptPath) throw Error('Built index has no entry module');
+  const moduleResponse = await fetch(new URL(scriptPath, url));
+  const moduleType = moduleResponse.headers.get('content-type') || '';
+  const moduleText = await moduleResponse.text();
+  process.stdout.write('Preview entry: ' + JSON.stringify({ scriptPath, status: moduleResponse.status, type: moduleType, bytes: moduleText.length }) + '\\n');
+  if (!moduleResponse.ok || !moduleType.includes('javascript')) throw Error('Preview JS asset not served as JavaScript');
   browser = await chromium.launch({ headless: true });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport });
     const runtimeErrors = [];
     const failedRequests = [];
     page.on('pageerror', error => runtimeErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') runtimeErrors.push('console: ' + message.text()); });
     page.on('requestfailed', request => failedRequests.push(request.url() + ': ' + request.failure()?.errorText));
     await page.goto(url, { waitUntil: 'load' });
     await page.locator('#compress-tab').waitFor();
