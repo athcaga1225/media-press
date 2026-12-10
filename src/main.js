@@ -29,6 +29,12 @@ function sync() {
   $('#choose').textContent=files.length?'再加入檔案':'點擊選擇';
   $('#help-brief').textContent=mode==='svg'?'PNG 無損輸出，可指定尺寸與背景。':mode==='convert'?'保留尺寸及影格率，動畫不含音訊。':unrestricted()?'依畫質設定壓縮，結果較大時保留原檔。':'保留原始格式；未達標仍可下載結果。';
   const ready = files.filter(item => item.result?.blob && !item.error).length;
+  const total=files.reduce((n,i)=>n+i.file.size,0);
+  const completed=files.filter(i=>i.result?.blob&&!i.error);
+  const outputTotal=completed.reduce((n,i)=>n+i.result.size,0);
+  const shortBytes=n=>formatBytes(n).replace(/\.00(?=\s)/,'').replace(/(\.\d)0(?=\s)/,'$1');
+  $('#batch-summary').textContent=!files.length?'加入檔案後即可開始':ready===files.length?(mode==='svg'||unrestricted()?ready+' 個已完成':completed.filter(i=>i.result.met).length+' 個已達標 · '+ready+' 個已完成')+' · '+shortBytes(outputTotal):files.length+' 個檔案 · '+shortBytes(total)+(ready?' · '+ready+' 個已完成':'');
+  $('.preserve span').textContent=mode==='convert'?'保留原始尺寸、影格率與完整片長':unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始格式及尺寸';
   $('#batch-download').hidden = !ready;
   $('#download-zip').disabled = busy || !ready;
   $('#download-zip').textContent = packing ? '正在打包…' : `全部下載 ZIP（${ready}）`;
