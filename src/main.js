@@ -11,6 +11,11 @@ import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
 const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
+const modeFiles = new Map();const modeSettings = new Map();let activeItem=null,removeAfterStop=null;
+const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output'];
+const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
+const restoreMode=()=>{let saved=modeSettings.get(mode);if(!saved)return;for(const [id,v] of Object.entries(saved.values))$('#'+id).value=v;for(const n of document.querySelectorAll('[name="compression-method"]'))n.checked=n.value===saved.method;updatePresets()};
+const elapsedText=ms=>{let sec=Math.max(0,Math.floor(ms/1000));return (sec>=60?Math.floor(sec/60)+' 分 ':'')+sec%60+' 秒'};
 const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
 const unrestricted = () => mode === 'compress' && document.querySelector('[name="compression-method"]:checked').value === 'auto';
 const acceptedExtensions = () => unrestricted() ? extensions.compress.filter(e => e !== 'mp4') : extensions[mode];
@@ -29,7 +34,7 @@ function sync() {
   $('#clear').disabled = busy || !files.length;
   $('#choose').disabled = busy;
   $('#dropzone').classList.toggle('is-busy', busy);
-  $('#cancel').hidden = !busy;
+  $('#cancel').hidden = !busy || (!packing&&!!activeItem);
   $('#ready-hint').hidden = !incompatible;
   $('#ready-hint').textContent = incompatible ? '清單含影片，請移除影片或切回「指定大小」。' : busy ? '處理中，可隨時停止' : !files.length ? '請先加入檔案' : `將處理 ${files.length} 個檔案`;
   for (const node of document.querySelectorAll('[data-mode],#svg-url,#load-svg-url')) node.disabled = busy;
@@ -59,11 +64,11 @@ function updateCompressionSettings() {
 function release(item) { URL.revokeObjectURL(item.url); if (item.resultUrl) URL.revokeObjectURL(item.resultUrl); }
 function setMode(next) {
   if (busy || psdBusy() || next === mode) return;
-  mode = next; fileFeedback('');
+  saveMode();mode = next; fileFeedback('');
   $('.workspace').classList.toggle('psd-mode', mode === 'psd');
   $('#psd-panel').hidden = mode !== 'psd';
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳SVG至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
-  files.forEach(release); files = [];
+  files = modeFiles.get(next)||[];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
   if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); return; }
   if (mode === 'compress' || mode === 'convert') {
@@ -83,7 +88,7 @@ function setMode(next) {
   $('.preserve').hidden = mode === 'svg';
   $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? '各檔案保留原始格式。' : '動畫輸出不含音訊。';
-  message(''); updateCompressionSettings(); render();
+  restoreMode();message(''); updateCompressionSettings(); render();
 }
 function render() {
   if (!packing) $('#zip-status').textContent = '';
@@ -104,7 +109,7 @@ function render() {
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = `${formatBytes(item.file.size)} · ${item.file.name.split('.').pop().toUpperCase()}`;
     const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.status || '等待處理'; status.dataset.id = item.id;
     body.append(name, meta, status);
-    if (item.processing) { const progress = document.createElement('progress'); progress.setAttribute('aria-label', '編碼處理中'); body.append(progress); }
+    if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);area.append(progress,time);body.append(area); }
     if (item.result) {
       const details = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = '預覽結果'; details.append(summary);
       const preview = document.createElement(item.result.format === 'mp4' ? 'video' : 'img'); preview.className = 'result-preview';
@@ -117,8 +122,9 @@ function render() {
       const download = document.createElement('a'); download.className = 'download'; download.href = item.resultUrl;
       download.download = resultFilename(item); download.textContent = '下載檔案'; actions.append(download);
     }
-    const remove = document.createElement('button'); remove.className = 'icon-button'; remove.type = 'button'; remove.setAttribute('aria-label', '移除 ' + item.file.name); remove.disabled = busy; remove.append(icon('x'));
-    remove.onclick = () => { release(item); files = files.filter(f => f !== item); render(); };
+    if(item.processing){const stop=document.createElement('button');stop.type='button';stop.className='text-button row-stop';stop.textContent=controller?.signal.aborted?'停止中…':'停止處理';stop.disabled=controller?.signal.aborted;stop.onclick=()=>$('#cancel').click();actions.append(stop)}
+    const remove = document.createElement('button'); remove.className = 'icon-button'; remove.type = 'button'; remove.setAttribute('aria-label', '移除 ' + item.file.name); remove.disabled = busy&&!item.processing || removeAfterStop===item; remove.append(icon('x'));
+    remove.onclick = () => { if(item.processing){removeAfterStop=item;$('#cancel').click();render();return}if(busy)return;release(item);files=files.filter(f=>f!==item);render(); };
     actions.append(remove); row.append(thumb, body, actions); queue.append(row);
   }
   sync(); refreshIcons();
@@ -153,19 +159,20 @@ for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { $(
 function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); }
 $('#target').oninput = $('#unit').onchange = updatePresets;
 for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); };
-$('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('已停止處理。已完成的檔案仍可下載。'); } };
+$('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('正在停止處理。已完成的檔案仍可下載。');if(activeItem)render(); } };
 $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
   let target = null; try { if (mode !== 'svg' && !unrestricted()) target = targetBytes($('#target').value, $('#unit').value); } catch (e) { message(e.message); return; }
   const output = mode === 'compress' ? 'original' : $('#output').value;
-  busy = true; controller = new AbortController(); const signal = controller.signal;
+  busy = true; removeAfterStop=null; controller = new AbortController(); const signal = controller.signal;
+  const timer=setInterval(()=>{if(activeItem)for(const n of document.querySelectorAll('[data-elapsed-id]'))if(n.dataset.elapsedId===activeItem.id)n.textContent='已耗時 '+elapsedText(performance.now()-activeItem.started)},1000);
   let completed = 0;
   message('正在處理檔案，請保持此頁面開啟。'); render();
   try {
     for (const item of files) {
       if (signal.aborted) break;
       if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
-      item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
+      activeItem=item;item.started=performance.now();item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
         const report = text => { item.status = text; const node = [...document.querySelectorAll('.file-status')].find(n => n.dataset.id === item.id); if (node) node.textContent = text; };
         const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value });
@@ -175,12 +182,13 @@ $('#settings-form').onsubmit = async e => {
         item.status = result.converted ? `已轉檔 · ${result.width} × ${result.height} px · ${formatBytes(result.size)} · PNG` : result.unbounded ? `${result.unchanged ? '保留原檔，未找到更小的結果' : '已壓縮'} · ${formatBytes(result.size)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.lossless ? ' · 無損編碼' : ''}` : `${result.met ? '已達標' : '未達標'} · ${formatBytes(result.size)} / 目標 ${formatBytes(target)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.unchanged ? ' · 保留原檔' : ''}${result.lossless ? ' · 無損編碼' : ''}${!result.met ? '。仍超過目標大小，可下載本次最小的處理結果。' : ''}`;
         completed++;
       } catch (error) {
-        item.error = true;
+        item.error = !signal.aborted;
         item.status = signal.aborted ? '已停止處理，可重新開始。' : error.message || '無法完成處理。請重新選擇檔案，或改用較小的檔案再試。';
-      } finally { item.processing = false; render(); }
+      } finally { item.processing = false;activeItem=null;if(removeAfterStop===item){release(item);files=files.filter(f=>f!==item);removeAfterStop=null}render(); }
     }
+    if(signal.aborted)message('已停止處理。已完成的檔案仍可下載。');
     if (!signal.aborted) message(`處理完成：${completed} / ${files.length} 個檔案可下載。${mode === 'svg' ? '請預覽並下載 PNG。' : '下載前請確認清單中的檔案大小與狀態。'}`);
-  } finally { busy = false; render(); }
+  } finally { clearInterval(timer);activeItem=null;removeAfterStop=null;busy = false; render(); }
 };
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
 $('.tool-tabs').addEventListener('keydown', e => {
