@@ -368,3 +368,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 - 四區共用 `.settings-controls` 固定高度292px；說明以 flex 的 auto margin 留在軌道底部，CTA 在軌道後方，所有模式使用同一基準，不用 absolute、不因設定文字數量改變起點。仍須由瀏覽器實際驗證窄螢幕/PSD公分像素時是否溢出。
 - 移除多餘 !important，settings.css 僅保留降低動態效果必要的三個 !important；style.css 中仍保留系統 `[hidden]` 與 reduced motion 保護，PSD 限制按鈕則維持 hidden 防護，避免意外顯示。
 - 新增 `tests/sidebar-layout.test.js`，防止設定高度規則再次重複及浮層規則回歸。GitHub Actions 需確認測試與建置結果；未取得瀏覽器畫面驗證時不能宣稱視覺驗收完成。
+
+
+### 處理說明恢復問號收合
+恢復壓縮/影片/SVG 共用及 PSD 的 `<details>` 問號圖示「處理說明」入口。預設收合，展開時在按鈕上方浮出白色說明面板（限制寬度和最大高度，內容過長在浮層內部捲動），不再讓完整文案擠出米白色右欄、移動 CTA 或跑到頁尾。支援點擊外部關閉及 Escape 關閉並回到入口焦點。四種模式 CTA 仍共用固定292px控制區，未再增加重複 CTA 規則；對應測試更新。視覺實際驗收仍需瀏覽器確認。
