@@ -635,3 +635,10 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 /* Secondary upload action and lighter primary hover. */
 .workspace .dropzone.has-files :is(#choose,#psd-choose){text-decoration:none;letter-spacing:0;font-weight:500}
 @media(hover:hover) and (pointer:fine){.workspace .settings .primary.start:hover:enabled{background:#626ee0;color:#fff;box-shadow:none}}
+
+/* Processing tips: question-mark icon, no directional disclosure marker. */
+.workspace .settings .settings-details>summary{display:inline-flex;align-items:center;gap:5px;list-style:none;text-decoration:none;user-select:none}
+.workspace .settings .settings-details>summary::-webkit-details-marker{display:none}
+.workspace .settings .settings-details>summary::marker{content:''}
+.workspace .settings .settings-details>summary .help-icon{width:15px;height:15px;flex:none}
+.workspace .settings .settings-details>summary:hover,.workspace .settings .settings-details[open]>summary{color:#414dc3;text-decoration:none}
