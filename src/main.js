@@ -110,13 +110,6 @@ function render() {
     const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.status || '等待處理'; status.dataset.id = item.id;
     body.append(name, meta, status);
     if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);area.append(progress,time);body.append(area); }
-    if (item.result) {
-      const details = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = '預覽結果'; details.append(summary);
-      const preview = document.createElement(item.result.format === 'mp4' ? 'video' : 'img'); preview.className = 'result-preview';
-      if (item.result.format === 'mp4') { preview.controls = true; preview.preload = 'metadata'; } else preview.alt = '處理後的媒體';
-      details.addEventListener('toggle', () => { if (details.open && !preview.src) preview.src = item.resultUrl; });
-      details.append(preview); body.append(details);
-    }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
       const download = document.createElement('a'); download.className = 'download'; download.href = item.resultUrl;
