@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
-const html=fs.readFileSync(new URL('../public/psd-lab-v113.html',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../public/psd-lab-v114.html',import.meta.url),'utf8');
 const code=html.split('<script>')[1].split('</script>')[0].split('let batchActive=false,batchCancelled=false;')[0];
 const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,ReadableStream,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,crypto:webcrypto,navigator:{storage:{estimate:async()=>({quota:1e9,usage:0})}},setTimeout,console});
-vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
+vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
 const {analyze,directPSB,scanLarge,cachedSource,decode,be,cat,ascii,dv}=ctx.api;
 function disk(){const files=new Map();let peak=0,created=0;const dir={async getFileHandle(name,opts={}){if(!files.has(name)){assert.ok(opts.create);files.set(name,new Uint8Array());created++}return {async getFile(){return new Blob([files.get(name)])},async createWritable(){let pos=0;return {async write(arg){const a=arg.type==='write'?arg.data:arg;if(arg.type==='write')pos=arg.position;let old=files.get(name),n=new Uint8Array(Math.max(old.length,pos+a.length));n.set(old);n.set(a,pos);pos+=a.length;files.set(name,n);peak=Math.max(peak,[...files.values()].reduce((s,x)=>s+x.length,0))},async seek(p){pos=p},async close(){},async abort(){}}}}},async removeEntry(n){files.delete(n)}};return {getDirectoryHandle:async()=>dir,files,get peak(){return peak},get created(){return created}}}
 function fixture({psb=true,rle=false,mask=false,extraTags=[],globalTags=[]}={}){
@@ -29,7 +29,7 @@ for(const rle of [false,true])test('direct PSB '+(rle?'RLE':'RAW')+' input, ZIP 
  const v=await analyze(out.result),s=await scanLarge(cachedSource(out.result),v);assert.equal(v.width,4);assert.equal(v.height,4);assert.equal(v.dpiX,150);assert.equal(v.count,1);
  const expected=[5,7,9,11,21,23,25,27,37,39,41,43,53,55,57,59];
  for(const c of s.records[0].cs){const a=new Uint8Array(await out.result.slice(c.offset,c.offset+c.bytes).arrayBuffer());assert.equal(dv(a).getUint16(0),2);assert.deepEqual([...await decode(a,4,4)],c.id===-2?Array(16).fill(128):expected)}
- const merged=new Uint8Array(await out.result.slice(s.maskEnd).arrayBuffer());assert.equal(dv(merged).getUint16(0),2);assert.deepEqual([...await decode(merged,4,4,3)],[...expected,...expected,...expected]);
+ const merged=new Uint8Array(await out.result.slice(s.maskEnd).arrayBuffer());assert.equal(dv(merged).getUint16(0),1);assert.deepEqual([...await decode(merged,4,4,3,4)],[...expected,...expected,...expected]);
  await out.cleanup();assert.equal(d.files.size,0);
 });
 test('cancel removes output',async()=>{const input=fixture(),m=await analyze(input),d=disk();try{await assert.rejects(directPSB(input,m,{width:4,height:4},d,()=>{ctx.api.cancel()},72),/取消/);assert.equal(d.files.size,0)}finally{ctx.api.reset()}});
@@ -56,10 +56,10 @@ test('embedded PSB deep resize and linked record lengths',async()=>{
 });
 
 test('ZIP composite output can be resized again without whole-image decoding',async()=>{
- const d=disk(),input=fixture({rle:true,mask:true}),first=await directPSB(input,await analyze(input),{width:4,height:4},d,()=>{},72);
+ const d=disk(),input=fixture({rle:true,mask:true}),first=await directPSB(input,await analyze(input),{width:4,height:4},d,()=>{},72,0,{zipComposite:true});
  const second=await directPSB(first.result,await analyze(first.result),{width:2,height:2},d,()=>{},72);
  const s=await scanLarge(cachedSource(second.result),await analyze(second.result)),a=new Uint8Array(await second.result.slice(s.maskEnd).arrayBuffer());
- assert.deepEqual([...await decode(a,2,2,3)],[14,18,46,50,14,18,46,50,14,18,46,50]);
+ assert.deepEqual([...await decode(a,2,2,3,4)],[14,18,46,50,14,18,46,50,14,18,46,50]);
  await second.cleanup();await first.cleanup();assert.equal(d.files.size,0)
 });
 
@@ -74,5 +74,11 @@ test('V11.3 fast and general scaling match reference area resampling',async()=>{
  await ctx.api.streamPlane(new Blob([be(0,2),raw]),w,h,nw,nh,4,async a=>out.push(a.slice()));
  const actual=cat(...out),expected=ctx.api.resize(raw,w,h,nw,nh);
  assert.equal(actual.length,expected.length);for(let i=0;i<actual.length;i++)assert.ok(Math.abs(actual[i]-expected[i])<=1,'pixel '+i);
+ }
+});
+
+test('PackBits row encoding round-trips literal boundaries and repeated runs',async()=>{
+ for(const raw of [Uint8Array.of(7),new Uint8Array(129).fill(9),Uint8Array.from({length:513},(_,i)=>i%251),Uint8Array.from({length:1000},(_,i)=>i%131<120?3:i%256)]){
+ const p=ctx.api.packRow(raw),a=cat(be(1,2),be(p.length,4),p);assert.deepEqual([...await decode(a,raw.length,1,1,4)],[...raw]);
  }
 });
