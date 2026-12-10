@@ -380,3 +380,10 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### PSD／PSB 檔案列資訊精簡
 移除 PSD／PSB 檔案清單的「N 圖層」顯示，保留檔案大小、像素尺寸、DPI 與處理狀態；圖層數仍由檔案分析器內部讀取，不變更壓縮及圖層保留行為。等待 GitHub Actions 驗證。
+
+
+### 收尾驗收：不變更 UI 的自動瀏覽器測試（2026-12-10）
+- 維持此版本的 HTML / CSS / 壓縮核心不變。本輪僅增加 `scripts/verify-ui.mjs` 及部署前的 Playwright Chromium 冒煙驗收。
+- 三種視窗：1440×900、1280×720、390×844。四個分頁實測切換、桌機 CTA 頂端 Y 座標差異 < 3px、右欄 CTA 不超出區塊、PSB 百分比／公分／像素切換後桌機 CTA 座標不變、問號可展開、無水平頁面溢出、無未捕捉的 pageerror。
+- 2026-12-10 的首次 Chrome 測試已印出「Browser smoke: all four modes, fixed CTA, PSD units, help and viewport checks passed.」。該次 CI 最後失敗是測試預覽程式在驗收完成後未結束，後續改為直接啟動並關閉 Vite 子程序。完整新 CI 結果另查 Actions。
+- 尚未完成：實際 6GB PSB 的同環境效能重測、Photoshop 開啟輸出檔檢驗、影片轉檔耗時實測、超低記憶體／儲存空間不足情境。請勿將這些列為通過。
