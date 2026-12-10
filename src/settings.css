@@ -25,7 +25,7 @@
 .workspace .empty>svg,.workspace .empty p span{display:none}
 .workspace .empty p{font-size:14px;color:#586578}
 .workspace :is(#message,#psd-message){font-size:12px;margin:12px 0 0;padding:12px 14px;border-radius:6px;line-height:1.8}
-.workspace .queue .file-row{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:14px 0;position:static}
+.workspace .queue .file-row{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:15px 0;position:static}
 .workspace .queue .row-actions{position:static;display:flex;flex-direction:row;align-items:center;align-self:center}
 .workspace .queue .download{position:static;font-size:11px;padding:4px 7px}
 .workspace .queue .file-details{padding-bottom:0}
@@ -161,7 +161,7 @@
  .workspace .queue-heading{flex:0 0 auto;margin:0 0 12px}
  .workspace .queue-heading h2{font-size:14px}
  .workspace .queue{flex:1 1 0;min-height:60px;max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid #e3e8f1;border-radius:8px;padding:0 12px;scroll-padding:12px}
- .workspace .queue .file-row{padding:10px 0}
+ .workspace .queue .file-row{padding:15px 0}
  .workspace .queue .file-row:last-child{border-bottom:0}
  .workspace .queue .file-row.queued .file-status{display:none}
  .workspace .queue .empty{height:100%;min-height:60px}
