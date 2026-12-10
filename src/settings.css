@@ -426,12 +426,21 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 @media(max-width:720px){.workspace .queue .file-row{grid-template-columns:36px minmax(0,1fr);row-gap:4px}.workspace .queue .row-actions{grid-column:2;min-height:0}}
 
 /* Keep scroll thumb geometry identical on pointer enter/leave, including macOS. */
-.workspace :is(.queue,.work-sidebar,.work-area){scrollbar-width:thin;scrollbar-color:#b8c2d1 transparent}
+.workspace :is(.queue,.work-area){scrollbar-width:thin;scrollbar-color:#b8c2d1 transparent}
 @supports selector(::-webkit-scrollbar){
- .workspace :is(.queue,.work-sidebar,.work-area){scrollbar-width:auto;scrollbar-color:auto}
- .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar{width:6px;height:6px}
- .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-track{background:transparent}
- .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-thumb{background:#b8c2d1;border:0;border-radius:6px}
- .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-thumb:hover{background:#8896aa}
- .workspace :is(.queue,.work-sidebar,.work-area)::-webkit-scrollbar-corner{background:transparent}
+ .workspace :is(.queue,.work-area){scrollbar-width:auto;scrollbar-color:auto}
+ .workspace :is(.queue,.work-area)::-webkit-scrollbar{width:6px;height:6px}
+ .workspace :is(.queue,.work-area)::-webkit-scrollbar-track{background:transparent}
+ .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb{background:#b8c2d1;border:0;border-radius:6px}
+ .workspace :is(.queue,.work-area)::-webkit-scrollbar-thumb:hover{background:#8896aa}
+ .workspace :is(.queue,.work-area)::-webkit-scrollbar-corner{background:transparent}
+}
+
+/* Keep the right panel compact; reserve scrolling only for genuine overflow. */
+@media(min-width:721px){
+ .workspace .settings .settings-controls>.settings-summary{padding-bottom:4px}
+ .workspace .settings .processing-help{margin-top:8px}
+ .workspace .settings .settings-explanation{gap:3px}
+ .workspace .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.45}
+ .workspace .work-sidebar{scrollbar-width:auto;scrollbar-color:auto}
 }
