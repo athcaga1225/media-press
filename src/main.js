@@ -1,5 +1,7 @@
 import './style.css';
 import './settings.css';
+import './psd.css';
+import {psdBusy} from './psd-ui.js';
 import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers } from 'lucide';
 import { processMedia, stopEngine } from './engine.js';
 import { formatBytes, targetBytes } from './search.js';
@@ -56,14 +58,14 @@ function updateCompressionSettings() {
 }
 function release(item) { URL.revokeObjectURL(item.url); if (item.resultUrl) URL.revokeObjectURL(item.resultUrl); }
 function setMode(next) {
-  if (busy || next === mode) return;
+  if (busy || psdBusy() || next === mode) return;
   mode = next; fileFeedback('');
   $('.workspace').classList.toggle('psd-mode', mode === 'psd');
   $('#psd-panel').hidden = mode !== 'psd';
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳 SVG 至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
   files.forEach(release); files = [];
   document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); if (b.getAttribute('role') === 'tab') { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; } });
-  if (mode === 'psd') return;
+  if (mode === 'psd') { $('.workspace').classList.remove('svg-mode','convert-mode'); return; }
   if (mode === 'compress' || mode === 'convert') {
     $('#unit').value = '1000';
     $('#target').value = mode === 'compress' ? '150' : '400';
@@ -182,7 +184,7 @@ $('#settings-form').onsubmit = async e => {
 };
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
 $('.tool-tabs').addEventListener('keydown', e => {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || busy) return;
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || busy || psdBusy()) return;
   e.preventDefault(); const modes = ['compress', 'convert', 'svg', 'psd'];
   const next = e.key === 'Home' ? modes[0] : e.key === 'End' ? modes.at(-1) : modes[(modes.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length];
   setMode(next); document.getElementById(next + '-tab').focus();
@@ -202,6 +204,7 @@ updateCompressionSettings();
 render();
 
 if (location.hash === '#svg') setMode('svg');
+if (location.hash === '#psd') setMode('psd');
 
 
 $('#download-zip').onclick = async () => {
