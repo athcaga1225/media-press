@@ -169,3 +169,7 @@ PSD 上傳標題原本使用裸文字及額外空格、獨立標題CSS；改用�
 
 ### PSD 檔案清單共用結構
 依使用者截圖，PSD 空白文字靠上、清單底部多留白；改成原三區 workspace-body/privacy-note/queue-section/queue/empty 結構，移除 PSD 清單獨立高度、padding、heading margin 與空白區 min-height，桌機沿用 queue .empty height:100% 垂直置中；空白狀態訊息不佔空間，非空仍顯示。維持原引擎及設定功能。正式站已提交，CI/部署及實際畫面待確認。
+
+
+### 工作區高度統一
+使用者回報PSD與壓縮區上傳框至檔案清單及清單高度仍不同。取消PSD獨立巢狀grid，PSD wrapper display:contents（hidden仍display:none），PSD左欄採work-area、右欄沿用work-sidebar，直接使用同一外層grid tracks及桌機/手機/矮視窗padding與overflow規則。移除PSD獨立容器尺寸、邊線與斷點配置。引擎不變。提交後待CI、部署與瀏覽器實測。
