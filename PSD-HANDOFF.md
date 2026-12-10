@@ -361,3 +361,10 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 右欄回復最初版構成（依四張參考截圖）
 依使用者要求撤回後續右欄摘要、CTA上方分隔線、說明浮層與PSD重複說明，恢復設定→原始說明→CTA→常駐完整處理說明的構成；PSD原本無CTA上方說明，保留既有預估資訊。桌機最小設定軌道250px、較矮視窗230px，正常流排列。保留暖色主題、左欄、Tab、上傳與ZIP等既有調整，不整站回退。檢查HTML區塊與JS移除ID引用；瀏覽器與部署未驗證。
+
+
+### CSS 去重與四區 CTA 固定座標（2026-12-10）
+- 清理 `src/settings.css`、`src/style.css`、`src/psd.css` 的重複/無效宣告（保留不同媒體查詢下確實需要的宣告），移除已不再使用的說明浮層、動態摘要相關 CSS。settings.css由 52,787 降至 44,970 字元，並將原本分散的設定高度、說明定位、CTA樣式合併至一組共用規則。
+- 四區共用 `.settings-controls` 固定高度292px；說明以 flex 的 auto margin 留在軌道底部，CTA 在軌道後方，所有模式使用同一基準，不用 absolute、不因設定文字數量改變起點。仍須由瀏覽器實際驗證窄螢幕/PSD公分像素時是否溢出。
+- 移除多餘 !important，settings.css 僅保留降低動態效果必要的三個 !important；style.css 中仍保留系統 `[hidden]` 與 reduced motion 保護，PSD 限制按鈕則維持 hidden 防護，避免意外顯示。
+- 新增 `tests/sidebar-layout.test.js`，防止設定高度規則再次重複及浮層規則回歸。GitHub Actions 需確認測試與建置結果；未取得瀏覽器畫面驗證時不能宣稱視覺驗收完成。
