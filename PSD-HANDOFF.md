@@ -173,3 +173,7 @@ PSD 上傳標題原本使用裸文字及額外空格、獨立標題CSS；改用�
 
 ### 工作區高度統一
 使用者回報PSD與壓縮區上傳框至檔案清單及清單高度仍不同。取消PSD獨立巢狀grid，PSD wrapper display:contents（hidden仍display:none），PSD左欄採work-area、右欄沿用work-sidebar，直接使用同一外層grid tracks及桌機/手機/矮視窗padding與overflow規則。移除PSD獨立容器尺寸、邊線與斷點配置。引擎不變。提交後待CI、部署與瀏覽器實測。
+
+
+### 右側四模式整體樣式盤點
+依使用者要求統一全部右側欄位。共用token：輸入44px、字16px/400、標題14px/600、輔助12px/400、標籤至框10px、群組間24px、控制項8px、雙欄12px、框圓角10px／邊框#dbe2ef；segmented 44px/14px、preset 36px/14px、選取藍色600。PSD改用原SVG輸入元件、共用field-label與setting-group，移除PSD獨立右欄尺寸/字體/CTA覆寫，實際尺寸與容量摘要移到CTA下方且無值時隱藏，避免長內容占用固定區。桌機CTA track為260/250px最小高度（內容超長時可自然增高而不重疊），手機自然高度。引擎未修改。此輪程式碼已提交；實際瀏覽器畫面尚未驗證，容器無法連線GitHub取得網站，CI/部署另查。
