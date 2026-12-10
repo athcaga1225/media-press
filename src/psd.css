@@ -35,3 +35,9 @@
 @media(max-width:720px){
  .workspace.psd-mode .psd-panel .dropzone{height:auto;min-height:200px;max-height:none;padding:24px 20px}
 }
+
+/* Keep the shared CTA track free of overflowing controls. */
+.workspace .psd-panel .settings .psd-dpi button{border-radius:9px;font-size:14px}
+.workspace .psd-panel .settings .psd-dpi button.selected{border-color:#90a5fc;background:#eef1ff;color:var(--blue);font-weight:600}
+.workspace #psd-choose{text-decoration:underline;text-underline-offset:4px;letter-spacing:1px}
+@media(min-width:721px){.workspace.psd-mode .psd-panel .settings-controls{gap:6px}.workspace.psd-mode .psd-panel .settings-controls>.settings-summary{margin-top:auto!important;padding-bottom:10px}.workspace.psd-mode .psd-panel .psd-pair .psd-input{height:44px}.workspace.psd-mode .psd-panel .settings .psd-dpi button{height:36px}}
