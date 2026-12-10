@@ -237,6 +237,7 @@ async function inspectLabStorage(root){
 }
 async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  check(depth<=4,'巢狀文件超過深度限制');const source=cachedSource(file);let dir,writer,name,lease,phase='輸出預檢',count=0,done=0,layer=0,channel='—',assets=0,retained=0;const warnings=new Set(),children=[],assetChanges=new Map();let composites=null;
+ const started=performance.now(),timings={};let phaseStart=started;const mark=next=>{const now=performance.now();timings[phase]=(timings[phase]??0)+now-phaseStart;phase=next;phaseStart=now;};
  let pos=0,flushed=0,bp=0,quotaPeak=null,lastQuotaCheck=0,buf=new Uint8Array(4*1024*1024);
  const cancel=()=>{if(batchCancelled)throw Error('使用者已取消處理')};
  const flush=async()=>{if(bp){await writer.write(buf.subarray(0,bp));flushed+=bp;bp=0;if(flushed-lastQuotaCheck>=256*1024*1024){lastQuotaCheck=flushed;let e=await navigator.storage?.estimate?.().catch(()=>null);if(Number.isFinite(e?.usage))quotaPeak=Math.max(quotaPeak??0,e.usage);}}};
@@ -252,20 +253,20 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  const globalBytes=s.maskEnd-s.layerEnd;const rough=rawBytes+globalBytes+s.resourceEnd+16*1024*1024;
  if(free!==null)check(free>=sizeEstimate.fixed+Math.min(1024*1024,sizeEstimate.raw),'瀏覽器儲存配額不足（剩餘 '+(free/1e6).toFixed(0)+' MB）');
  if(depth===0)progress('配額剩餘 '+(free===null?'未知':(free/1e6).toFixed(0)+' MB')+'；未壓縮參考 '+(rough/1e6).toFixed(0)+' MB（非最低需求）',0);
- phase='建立單一輸出';dir=await root.getDirectoryHandle('media-press-lab',{create:true});name='direct-locked-'+crypto.randomUUID()+'.psb';lease=await acquireOutputLease(name);check(lease!==false,'無法鎖定輸出');writer=await (await dir.getFileHandle(name,{create:true})).createWritable();
+ mark('建立單一輸出');dir=await root.getDirectoryHandle('media-press-lab',{create:true});name='direct-locked-'+crypto.randomUUID()+'.psb';lease=await acquireOutputLease(name);check(lease!==false,'無法鎖定輸出');writer=await (await dir.getFileHandle(name,{create:true})).createWritable();
  check(s.resourceEnd<=16*1024*1024,'資源區段太大');let header=new Uint8Array(await file.slice(0,s.resourceEnd).arrayBuffer()),hd=dv(header);hd.setUint32(14,target.height);hd.setUint32(18,target.width);let p=s.resourceStart+4,found=false;
  while(p<s.resourceEnd){let id=hd.getUint16(p+4);p+=6+align(1+header[p+6],2);let n=hd.getUint32(p);p+=4;check(p+n<=header.length,'資源異常');if(id===1005&&n>=16){hd.setUint32(p,Math.round(dpi*65536));hd.setUint32(p+8,Math.round(dpi*65536));found=true}p+=align(n,2)}check(found,'缺少 DPI 資源');
  await sink(header);const maskPos=pos;await sink(be(0,8));const liPos=pos;await sink(be(0,8));const liStart=pos;await sink(be(s.count,2));
  // Reserve fixed-size layer records, retaining metadata for later smart-object source updates.
  for(const r of s.records){r.bounds=r.cs.map(c=>layerBounds(r,c,f));rect(r.head,0,f);patchLargeRecord(r,f,warnings);r.headerPos=pos;let desc=r.cs.flatMap(c=>[be(c.id,2),be(0,8)]);await sink(cat(r.head,...desc,r.blend,be(r.extra.length),r.extra))}
  const weight=(r,j)=>{const c=r.cs[j],[[w,h],[nw,nh]]=r.bounds[j];return c.bytes>2&&w>0&&h>0?w*h+nw*nh:0};const workTotal=s.records.reduce((n,r)=>n+r.cs.reduce((m,c,j)=>m+weight(r,j),0),0);let workDone=0;const weighted=(w,p)=>85*(workDone+w*p/100)/Math.max(1,workTotal);
- phase='壓縮圖層像素';for(const r of s.records){layer++;for(let j=0;j<r.cs.length;j++){const c=r.cs[j];channel=c.id;const [[w,h],[nw,nh]]=r.bounds[j],start=pos;
+ mark('壓縮圖層像素');for(const r of s.records){layer++;for(let j=0;j<r.cs.length;j++){const c=r.cs[j];channel=c.id;const [[w,h],[nw,nh]]=r.bounds[j],start=pos;
  if(w>0&&h>0&&c.bytes>2){await sink(be(2,2));await zipRows(push=>streamPlane(source.slice(c.offset,c.offset+c.bytes),w,h,nw,nh,4,push,p=>progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+(done+1)+'/'+channels,weighted(weight(r,j),p))),sink);count++}
  else{check(c.bytes<=2,'空圖層通道異常');await copy(file,c.offset,c.offset+c.bytes)}
  c.outBytes=pos-start;done++;workDone+=weight(r,j);progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+done+'/'+channels,weighted(0,0))}}
  if((pos-liStart)%2)await sink(new Uint8Array(1));const liLength=pos-liStart;
  // Rewrite global blocks sequentially. Only replace recognized embedded assets with validated placement pairs.
- phase='處理內嵌素材';const read=async(p,n)=>new Uint8Array(await file.slice(p,p+n).arrayBuffer());
+ mark('處理內嵌素材');const read=async(p,n)=>new Uint8Array(await file.slice(p,p+n).arrayBuffer());
  const read64=async p=>Number(dv(await read(p,8)).getBigUint64(0));
  const gm=await validateGlobalMask(file,s.layerEnd,s.maskEnd);let g=s.layerEnd+4+gm;await copy(file,s.layerEnd,g);
  const longKeys=new Set('LMsk Lr16 Lr32 Layr Mt16 Mt32 Mtrn Alph FMsk lnk2 FEid FXid PxSD'.split(' '));
@@ -291,15 +292,15 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  z=nextRec;progress('處理內嵌素材',85+8*(z-start)/Math.max(1,n))}
  check(z===end,'內嵌區段尾端異常');let newLen=pos-tagStart;check(ls===8||newLen<=0xffffffff,'內嵌區段超過32-bit長度');await backpatch(tagLenPos,be(newLen,ls));await sink(new Uint8Array(align(newLen,4)-newLen));g=next}
  if(g<s.maskEnd)await copy(file,g,s.maskEnd);
- const maskLength=pos-liPos;phase='寫入合成預覽';if(options.zipComposite){await sink(be(2,2));await zipRows(async push=>{for(let i=0;i<3;i++)await streamPlane(composites[i],meta.width,meta.height,target.width,target.height,4,push,p=>progress('壓縮合成預覽',93+6*(i+p/100)/3))},sink)}else{
+ const maskLength=pos-liPos;mark('寫入合成預覽');if(options.zipComposite){await sink(be(2,2));await zipRows(async push=>{for(let i=0;i<3;i++)await streamPlane(composites[i],meta.width,meta.height,target.width,target.height,4,push,p=>progress('壓縮合成預覽',93+6*(i+p/100)/3))},sink)}else{
  // Match Photoshop source's RLE composite layout; reserve all row lengths, then backpatch.
  await sink(be(1,2));const tablePos=pos,table=new Uint8Array(3*target.height*4),td=dv(table);await sink(table);let y=0;const scratch=new Uint8Array(target.width+Math.ceil(target.width/128)+2);
  for(let i=0;i<3;i++)await streamPlane(composites[i],meta.width,meta.height,target.width,target.height,4,async row=>{let a=packRow(row,scratch);td.setUint32(y++*4,a.length);await sink(a)},p=>progress('RLE 合成預覽',93+6*(i+p/100)/3));
  check(y===3*target.height,'合成列數錯誤');await backpatch(tablePos,table)
  }
- phase='回填長度';await flush();await backpatch(maskPos,be(maskLength,8));await backpatch(liPos,be(liLength,8));let pending=[],pendingSize=0,pendingPos=0;const flushRecords=async()=>{if(pendingSize){await backpatch(pendingPos,cat(...pending));pending=[];pendingSize=0}};for(const r of s.records){let desc=r.cs.flatMap(c=>[be(c.id,2),be(c.outBytes,8)]),a=cat(r.head,...desc,r.blend,be(r.extra.length),r.extra);if(pendingSize&&(pendingSize+a.length>4*1024*1024||pendingPos+pendingSize!==r.headerPos))await flushRecords();if(!pendingSize)pendingPos=r.headerPos;pending.push(a);pendingSize+=a.length}await flushRecords();
- await writer.close();writer=null;let result=await (await dir.getFileHandle(name)).getFile();phase='驗證輸出';check(result.size===pos,'輸出檔案長度不符');progress('驗證輸出結構',99);let audit=await verifyDirectOutput(result,file,meta,target,dpi,s,{...options,assetChanges});progress('完成結構驗證',100);
- warnings.add('向量及圖層效果仍部分換算，須 Photoshop 驗收');return {result,count,skipped:0,total:0,assets,retained,assetChanges:[...assetChanges].map(([id,v])=>({id,...v})),audit,storage:{outputBytes:result.size,rawSpoolBytes:0,quotaBefore:estimate?.usage??null,quotaPeak,estimate:sizeEstimate,quotaAfter:(await navigator.storage?.estimate?.().catch(()=>null))?.usage??null},quotaBefore:free,rawReference:rough,warnings:[...warnings],outputName:name,cleanup:async()=>{await dir.removeEntry(name);await lease?.();lease=null}};
+ mark('回填長度');await flush();await backpatch(maskPos,be(maskLength,8));await backpatch(liPos,be(liLength,8));let pending=[],pendingSize=0,pendingPos=0;const flushRecords=async()=>{if(pendingSize){await backpatch(pendingPos,cat(...pending));pending=[];pendingSize=0}};for(const r of s.records){let desc=r.cs.flatMap(c=>[be(c.id,2),be(c.outBytes,8)]),a=cat(r.head,...desc,r.blend,be(r.extra.length),r.extra);if(pendingSize&&(pendingSize+a.length>4*1024*1024||pendingPos+pendingSize!==r.headerPos))await flushRecords();if(!pendingSize)pendingPos=r.headerPos;pending.push(a);pendingSize+=a.length}await flushRecords();
+ await writer.close();writer=null;let result=await (await dir.getFileHandle(name)).getFile();mark('驗證輸出');check(result.size===pos,'輸出檔案長度不符');progress('驗證輸出結構',99);let audit=await verifyDirectOutput(result,file,meta,target,dpi,s,{...options,assetChanges});progress('完成結構驗證',100);
+ mark('完成');warnings.add('向量及圖層效果仍部分換算，須 Photoshop 驗收');return {timings:{totalMs:performance.now()-started,phasesMs:timings},result,count,skipped:0,total:0,assets,retained,assetChanges:[...assetChanges].map(([id,v])=>({id,...v})),audit,storage:{outputBytes:result.size,rawSpoolBytes:0,quotaBefore:estimate?.usage??null,quotaPeak,estimate:sizeEstimate,quotaAfter:(await navigator.storage?.estimate?.().catch(()=>null))?.usage??null},quotaBefore:free,rawReference:rough,warnings:[...warnings],outputName:name,cleanup:async()=>{await dir.removeEntry(name);await lease?.();lease=null}};
  }catch(e){if(writer)await writer.abort().catch(()=>{});if(dir&&name)await dir.removeEntry(name).catch(()=>{});await lease?.().catch(()=>{});throw Error(phase+'｜圖層 '+layer+'｜通道 '+channel+'：'+e.message)}finally{await composites?.cleanup?.();source.clear()}
 }
 
