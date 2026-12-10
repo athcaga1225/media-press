@@ -322,3 +322,12 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .workspace .settings :is(.target-controls .size-input,.full-select,.svg-width-row,.svg-output-options select){height:var(--field-height);min-height:var(--field-height)}
 .workspace .settings .size-input select{height:calc(var(--field-height) - 2px)}
 .workspace .svg-url-form input{height:var(--field-height);min-height:var(--field-height);padding-block:8px}
+
+/* Shared optical alignment and spacing between independent setting groups. */
+.workspace{--setting-group-gap:16px;--setting-label-gap:10px}
+.workspace .settings :is(.full-select,.svg-output-options select){padding:0 32px 0 12px;line-height:normal;font-weight:400;box-sizing:border-box;background-position:right 11px center}
+.workspace .settings .size-input select{padding-block:0;line-height:normal}
+.workspace .settings :is(.size-input input,.svg-width-row input){padding-block:0;line-height:normal;margin-block:0;align-self:center}
+.workspace .settings :is(legend,.field-label,.svg-output-options label),.workspace .settings #output-field>.field-label{margin-bottom:var(--setting-label-gap)}
+.workspace .settings :is(#compression-method,.constraints-group){margin-bottom:var(--setting-group-gap)}
+.workspace .settings .svg-settings{gap:var(--setting-group-gap)}
