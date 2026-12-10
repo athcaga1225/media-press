@@ -1,7 +1,7 @@
 /* Shared workbench: upload and file queue left, processing controls right. */
 .workspace{--field-height:44px;display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto 1fr;align-items:stretch;border:1px solid #e3e7ef;border-radius:18px;background:#fff;overflow:hidden}
 .workspace>.tool-tabs{grid-column:1/-1;grid-row:1;height:68px;padding:0 32px;border-bottom:1px solid #edf0f5}
-.workspace>.work-area{grid-column:1;grid-row:2;min-width:0;padding:32px;display:flex;flex-direction:column}
+.workspace>.work-area,.workspace>.psd-panel>.work-area{grid-column:1;grid-row:2;min-width:0;padding:32px;display:flex;flex-direction:column}
 .workspace .workspace-body{display:flex;flex:0 0 auto;padding:0;min-height:200px;min-width:0}
 .workspace .dropzone,.workspace.svg-mode .dropzone{width:100%;min-height:200px;border:1.5px dashed #c3cee2;border-radius:14px;background:#f8f9fc;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .workspace .dropzone.dragging{background:#edf2ff;border-color:var(--blue)}
@@ -96,13 +96,13 @@
 .settings .svg-settings .field-note{font-size:12px;line-height:1.8;color:var(--muted);margin:0;max-width:none}
 @media(max-width:1100px){
  .workspace{grid-template-columns:minmax(0,1fr) 350px}
- .workspace>.work-area{padding:24px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:24px}
  .workspace .dropzone h2{font-size:21px}
  .workspace .format-hint span{display:block;border:0;margin:7px 0 0;padding:0}
 }
 @media(max-width:850px){
  .workspace{grid-template-columns:minmax(0,1fr) 320px}
- .workspace>.work-area{padding:20px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
  .settings{padding:20px}
  .workspace .dropzone{padding:24px 14px}
  .workspace .dropzone h2{font-size:19px}
@@ -110,7 +110,7 @@
 @media(max-width:720px){
  .workspace{grid-template-columns:minmax(0,1fr);border-radius:14px}
  .workspace>.tool-tabs{padding:0 18px;height:60px;gap:20px}
- .workspace>.work-area{grid-column:1;grid-row:2;padding:20px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{grid-column:1;grid-row:2;padding:20px}
  .workspace .workspace-body{min-height:200px}
  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:200px;padding:24px 14px}
  .workspace .dropzone h2{font-size:20px}
@@ -146,7 +146,7 @@
  .intro-aside{display:none}
  .workspace{height:clamp(560px,calc(100dvh - 300px),660px);grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:56px minmax(0,1fr)}
  .workspace>.tool-tabs{height:56px;padding:0 28px}
- .workspace>.work-area{min-height:0;padding:24px 28px;overflow:hidden}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{min-height:0;padding:24px 28px;overflow:hidden}
  .workspace .workspace-body{flex:0 0 auto;min-height:0;max-height:45%;overflow:auto}
  .workspace .dropzone,.workspace.svg-mode .dropzone{min-height:168px;padding:16px 18px;border-radius:10px}
  .workspace .upload-icon{width:28px;height:28px;margin-bottom:20px}
@@ -173,7 +173,7 @@
 }
 @media(min-width:721px) and (max-width:900px){
  .workspace{grid-template-columns:minmax(0,1fr) 290px}
- .workspace>.work-area{padding:20px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:20px}
  .settings{padding:24px 18px}
  .workspace .dropzone h2{font-size:18px}
 }
@@ -206,7 +206,7 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
  main{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
  .intro{flex:0 0 auto}
  .workspace{flex:1 1 0;height:auto;min-height:0}
- .workspace>.work-area{overflow-y:auto;overscroll-behavior:contain}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{overflow-y:auto;overscroll-behavior:contain}
  .workspace .queue-section{flex:1 0 128px;min-height:128px}
  .workspace .queue-section:has(#batch-download:not([hidden])){flex-basis:190px;min-height:190px}
  footer{margin-top:16px;padding:16px 0}
@@ -217,7 +217,7 @@ html.keyboard-navigation .settings select:not(#unit):focus{outline:2px solid var
  .intro h1{font-size:30px}
  .workspace{grid-template-rows:48px minmax(0,1fr)}
  .workspace>.tool-tabs{height:48px}
- .workspace>.work-area{padding:16px 20px}
+ .workspace>.work-area,.workspace>.psd-panel>.work-area{padding:16px 20px}
  .workspace .queue-section{margin-top:14px}
  footer{margin-top:12px;padding:12px 0}
 }
@@ -282,7 +282,8 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
  .workspace>.tool-tabs{gap:24px}
 }
 .psd-mode>.work-area,.psd-mode>.work-sidebar{display:none}
-.psd-panel{grid-column:1/-1;grid-row:2;min-height:0;overflow:auto;padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.workspace>.psd-panel:not([hidden]){display:contents}
+.workspace>.psd-panel[hidden]{display:none!important}
 .psd-intro>svg{width:32px;height:32px;color:var(--blue);margin-bottom:20px}
 
 .psd-status{display:inline-block;background:#edf0f5;color:#586578;font-size:12px;padding:4px 10px;border-radius:4px}
@@ -290,8 +291,8 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
 .psd-requirements h3{font-size:14px;font-weight:600;margin:0 0 12px}
 .psd-requirements dt{font-size:14px}
 .psd-requirements dd{font-size:13px;line-height:1.8}
-@media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}.psd-panel{gap:32px;padding:28px}}
-@media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.psd-panel{grid-template-columns:1fr;gap:32px;padding:24px}.workspace .settings-controls{min-height:280px}}
+@media(max-width:900px){.workspace>.tool-tabs{gap:16px;padding-left:20px;padding-right:20px}.workspace .tool-tab{font-size:13px;gap:6px}}
+@media(max-width:720px){.workspace>.tool-tabs{gap:20px;overflow-x:auto;white-space:nowrap}.workspace .tool-tab{flex-shrink:0}.workspace .settings-controls{min-height:280px}}
 
 /* Keep desktop viewport fixed; compact always-visible help without clipping content. */
 .settings .settings-explanation :is(.notice p,.engine-note,.unit-note,#output-note){line-height:1.5}
