@@ -14,3 +14,24 @@
  .psd-panel>.psd-sidebar{grid-column:1;grid-row:2;overflow:visible}
  .psd-panel .psd-queue{flex:0 0 auto}
 }
+
+/* Match the three existing tools' upload frame, settings fields and CTA track. */
+.workspace.psd-mode .psd-panel .dropzone{height:150px;min-height:150px;max-height:150px;padding:14px 18px;border:1.5px dashed #c3cee2;border-radius:10px}
+.workspace.psd-mode .psd-panel .dropzone h2{margin:0;font-size:20px;line-height:1.5;letter-spacing:1px}
+.workspace.psd-mode .psd-panel .dropzone .format-hint{margin:12px 0 0}
+.workspace.psd-mode .psd-panel .psd-input{height:54px;flex:0 0 54px}
+.workspace.psd-mode .psd-panel .psd-pair .psd-input{height:54px}
+@media(min-width:721px){
+ .workspace.psd-mode .psd-panel .settings-controls{height:260px;min-height:260px;gap:4px}
+ .workspace.psd-mode .psd-panel .settings-controls>.settings-summary{margin:0!important;padding:0}
+ .workspace.psd-mode .psd-panel .settings .psd-dpi button{height:36px}
+ .workspace.psd-mode .psd-panel .process-group{margin-top:0}
+ .workspace.psd-mode .psd-panel .psd-units button{min-height:30px}
+ .workspace.psd-mode .psd-panel .psd-dpi-label{margin-top:0!important}
+}
+@media(min-width:721px) and (max-height:740px){
+ .workspace.psd-mode .psd-panel .settings-controls{height:250px;min-height:250px;gap:3px}
+}
+@media(max-width:720px){
+ .workspace.psd-mode .psd-panel .dropzone{height:auto;min-height:200px;max-height:none;padding:24px 20px}
+}
