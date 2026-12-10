@@ -477,3 +477,27 @@ header .brand b span{color:#6c6a74;border-color:#d6d3ce;letter-spacing:.18em;fon
 .workspace .settings .settings-details>summary{font-size:12px;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer;line-height:1.5;margin:0;width:fit-content}
 .workspace .settings .settings-details[open]>.settings-explanation{margin-top:8px}
 .workspace .settings .settings-details:not([open])>.settings-explanation{display:none}
+
+/* Quiet interaction feedback; no geometry changes or disabled-control motion. */
+:where(header,main,footer) :is(button,a,summary){-webkit-tap-highlight-color:#505dd91c;transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,opacity 160ms ease,transform 100ms ease}
+.workspace .compression-options label span{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 100ms ease}
+@media(hover:hover) and (pointer:fine){
+ header .brand:hover .brand-icon{background:#414dc3}
+ header .brand-icon{transition:background-color 160ms ease}
+ footer a:hover{color:var(--blue)}
+ .workspace :is(#choose,#psd-choose):hover:enabled,.workspace .settings-details>summary:hover{color:#414dc3;text-decoration-thickness:2px}
+ .workspace .primary:hover:enabled{background:#414dc3;box-shadow:0 2px 8px #505dd91a}
+ .workspace .tool-tab:not(.active):hover:enabled{background:#f0eef9;color:var(--blue)}
+ .workspace .tool-tab.active:hover:enabled{background:#e3e5fa}
+ .workspace .compression-options label:has(input:enabled):hover span{color:var(--blue);background:#f5f4fc}
+ .workspace .compression-options label:has(input:checked:enabled):hover span{background:#fff}
+ .workspace :is(#load-svg-url,#download-zip):hover:enabled{background:#e0e2fa;color:#414dbb;border-color:#989ee9}
+ .workspace .icon-button:hover:enabled{background:#eceefc;color:var(--blue)}
+ .workspace .queue .download[href]:hover{background:#eceefc;border-color:#989ee9;color:#414dbb}
+}
+.workspace :is(.button,.download,.tool-tab,.icon-button,.presets button):is(button:enabled,a[href]):active{transform:translateY(1px);box-shadow:none}
+.workspace .compression-options label:has(input:enabled):active span{transform:translateY(1px)}
+.workspace :is(#choose,#psd-choose,.text-button):active:enabled,.workspace .settings-details>summary:active,footer a:active,header .brand:active{opacity:.72}
+@keyframes quiet-section-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.quiet-enter{animation:quiet-section-in 320ms ease-out both}}
+@media(prefers-reduced-motion:reduce){.quiet-enter{animation:none!important}:where(header,main,footer) :is(button,a,summary),.workspace .compression-options label span{transition:none!important;transform:none!important}}
