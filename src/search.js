@@ -19,6 +19,26 @@ export async function searchQuality(encode, target, min, max, iterations = 7) {
   }
   return { ...(best || smallest), met: Boolean(best), attempts };
 }
+/** Cache discrete encoder sizes, retaining payloads only for the smallest and best fitting candidates.
+ * Used by a sequential quality search whose caller consumes only the final winner.
+ * A discarded candidate cannot become a winner on a later identical key.
+ */
+export function boundedCandidateCache(encode, target, rank = key => key) {
+  const sizes = new Map();
+  let smallest, best;
+  return async (key, ...args) => {
+    if (sizes.has(key)) {
+      if (smallest?.key === key) return smallest.result;
+      if (best?.key === key) return best.result;
+      return { size: sizes.get(key) };
+    }
+    const result = await encode(key, ...args);
+    sizes.set(key, result.size);
+    if (!smallest || result.size < smallest.result.size) smallest = { key, result };
+    if (result.size <= target && (!best || rank(key) > rank(best.key))) best = { key, result };
+    return result;
+  };
+}
 export function targetBytes(value, unit) {
   const n = Number(value) * Number(unit);
   if (!Number.isFinite(n) || n < 1000 || n > 100000000) throw new Error('目標大小請設定在 1 KB 至 100 MB 之間。');
