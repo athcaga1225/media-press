@@ -423,3 +423,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 下載測試修正與影片效能初步盤點
 上一輪 2503a48 的部署 48694459338 失敗：43項 Node tests 通過，但 Chromium 拒絕下載測試將 Page.setDownloadBehavior 恢復 default 後，retry 回報 canceled（verify-ui.mjs:177）。10c40ed97e26f0889de6833b1ed206af04bd7ed9 改為 Browser.setDownloadBehavior 指定 browserContextId，實際等待拒絕下載結果，再恢復 Playwright allowAndName 與明確暫存下載路徑，保留逐 byte 比對及 finally 清理。未改正式產品程式碼。CI/部署待確認，不得稱下載保留測試已通過。影片效能初步檢閱 src/engine.js 與 gif-optimizer.js：影片輸入已用 WORKERFS 避免整份 MEMFS 複製；WebP 指定容量先無損再多次品質搜尋（整數品質 Map 保留所有候選 Blob）；GIF 從原片產生三套 palette/dither，再作最佳化；MP4 多次 bitrate 搜尋。下一步先建立可在 CI 運行的合成影片效能基準（原尺寸、影格、時長、目標容量、耗時、嘗試數），再評估候選 Blob 保留與重複編碼，避免犧牲畫質或未達標回報正確性。此輪沒有修改影片核心；低容量真實磁碟峰值未量測。
+
+
+### 2026-12-11 指定大小／不指定大小閃爍修正
+使用者回報切換兩種壓縮方式會閃一下。確認 src/main.js 的 compression-method onchange 呼叫 fadeSettings()，造成整個 settings-controls 由 opacity .55 至 1 的 160ms 動畫。7470acf0d4b8561cdbd90750b6093afb0b23381c 僅移除此事件中的淡入呼叫，保留其他分頁切換、按壓效果、選取樣式、欄位切換及壓縮核心，不改 CSS 或版面。6e6db6124b853f2189aa7e5b98f453f41b985d16 新增 Chromium 四種視窗檢查兩種壓縮方式切換時不觸發 setting-state-in 且對應欄位正常顯示。最新 CI／部署待確認；實際使用者畫面尚未驗收。交付附正式站與本次部署網址。
