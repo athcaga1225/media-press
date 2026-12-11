@@ -447,3 +447,7 @@ bcc7271 GIF 候選快取部署 48706970123 成功。本輪合併提交：MP4 實
 
 ### 2026-12-11 影片基準通過及第二批優化
 35cf5b9 的獨立 Video benchmark 48707347268 成功：160×96、12 frames、1.2s 合成 MP4 3269B；MP4 cap2124B→2080B/608ms/7回報；WebP cap4000B→3780B/1078ms/10回報；GIF cap4000B→3861B/1303ms/36回報。皆保留尺寸、時長，WebP/GIF各12frames。耗時含解碼驗證且首個格式含引擎載入；不可當成大型影片或前後加速比較。本批 GIF 對超出目標候選只解析尺寸及 timeline，不再解碼三個畫質抽樣；第一份 base 重用已有 sample，所有達標候選的像素比較保持不變。animated WebP 讀入重用同尺寸 OffscreenCanvas 並 clearRect 保留透明度；不改編碼參數。獨立 benchmark 新增寬鬆容量情境、動畫影格數、取消實際編碼及重新處理。新測試尚未確認，無大型影片、實際記憶體峰值或 Photoshop 驗收。未改 UI/CSS/PSD，交付附正式站及部署網址。
+
+
+### 2026-12-11 中大型影片驗收與開發紀錄要求
+使用者再次要求所有開發過程寫入 Markdown；維持 PSD-HANDOFF.md 為唯一主要交接紀錄，每批記載變更、實測、部署及限制。82192e7 的 Pages 48707609697、Video benchmark 48707609715、48/48 Node tests、Chromium UI/OPFS 均通過。tight 同一160×96合成影片：MP4 2080B/556ms、WebP 3780B/984ms、GIF 3861B/1088ms；尺寸/時長一致，動畫各12影格。loose MP4 原檔3269B/3ms/0次編碼、WebP 9856B/425ms/1次、GIF 9816B/50ms/2次；取消並重試通過。不同CI單次耗時不可視為確定加速。新增獨立 Video stress workflow 與 scripts/verify-video-stress.mjs：原生 ffmpeg 產生 720p/1080p 3秒10fps含音訊、720p 15秒24fps；前兩組三格式，後者MP4；同一瀏覽器連續處理、容量如實判斷、尺寸/時長、MP4音訊及影格數、WebP影格數、GIF允許同畫面合併、Linux Chromium RSS抽樣（總和含共享頁面、非WASM峰值）。測試未執行完成，不宣稱通過或大型檔案效能；不阻擋Pages部署。僅測試與文件，不修改正式引擎或UI/CSS。未完成 Photoshop、10GB PSB、真實低磁碟、跨瀏覽器與畫質前後對照。

@@ -1,0 +1,23 @@
+name: Video stress
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/verify-video-stress.mjs','.github/workflows/video-stress.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run prepare:assets
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npx playwright install --with-deps chromium
+      - run: timeout --signal=TERM 1200s node scripts/verify-video-stress.mjs
