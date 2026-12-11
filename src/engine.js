@@ -1,5 +1,5 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { searchQuality, formatBytes } from './search.js';
+import { searchQuality, formatBytes, boundedCandidateCache } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
 let ffmpeg, loadPromise;
 let logs = [];
@@ -199,12 +199,8 @@ export async function processMedia(file, output, target, signal, report, { level
       const lossless = await encode(-1, 1);
       if (lossless.size <= target) result = { ...lossless, met: true, lossless: true };
       else {
-        const cache = new Map();
-        result = await searchQuality((quality, attempt) => {
-          const key = Math.round(quality);
-          if (!cache.has(key)) cache.set(key, encode(key, attempt + 1));
-          return cache.get(key);
-        }, target, ...range);
+        const cached = boundedCandidateCache(encode, target);
+        result = await searchQuality((quality, attempt) => cached(Math.round(quality), attempt + 1), target, ...range);
         if (!result.met && lossless.size < result.size) result = { ...lossless, met: false, lossless: true };
       }
     } else result = await searchQuality(encode, target, ...range);
