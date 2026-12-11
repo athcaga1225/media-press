@@ -52,10 +52,10 @@ export function gifTimeline(bytes) {
   }
   throw new Error('GIF 檔案結尾不完整。');
 }
-async function sampler(blob, signal) {
+async function sampler(blob, signal, { decode = true } = {}) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const timing = gifTimeline(bytes);
-  if (!('ImageDecoder' in globalThis) || !await ImageDecoder.isTypeSupported('image/gif')) return { timing, pixels: null };
+  if (!decode || !('ImageDecoder' in globalThis) || !await ImageDecoder.isTypeSupported('image/gif')) return { timing, pixels: null };
   const decoder = new ImageDecoder({ data: bytes, type: 'image/gif' });
   const pixels = [];
   try {
@@ -90,9 +90,11 @@ function pixelError(reference, candidate) {
 }
 export async function optimizeGifCandidates(bases, target, signal, report, { original = false } = {}) {
   let reference, smallest, best = null, attempt = 0;
-  async function consider(result, exact = false) {
+  async function consider(result, exact = false, knownSample = null) {
     check(signal);
-    const sample = await sampler(result.blob, signal);
+    // Oversized candidates cannot win the pixel-quality comparison. Still
+    // parse their timeline before retaining them as a possible unmet result.
+    const sample = knownSample || await sampler(result.blob, signal, {decode:result.size<=target});
     if (sample.timing.width !== reference.timing.width || sample.timing.height !== reference.timing.height || sample.timing.duration !== reference.timing.duration) throw new Error('無法在保留尺寸與播放時間的情況下完成 GIF 壓縮，已停止輸出。請改用其他檔案或格式。');
     if (result.size < smallest.size) smallest = result;
     if (result.size > target) return;
@@ -106,7 +108,7 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
     i++;
     check(signal);
     if(i===0){reference=await sampler(base,signal);smallest={blob:base,size:base.size,colors:256,lossy:0};}
-    await consider({ blob: base, size: base.size, colors: 256, lossy: 0 }, original && i === 0);
+    await consider({ blob: base, size: base.size, colors: 256, lossy: 0 }, original && i === 0, i===0 ? reference : null);
     const encode = (colors, lossy) => {
       report(`正在壓縮 GIF：第 ${++attempt} 組設定（${colors} 色）…`);
       return optimize(base, colors, lossy, signal);

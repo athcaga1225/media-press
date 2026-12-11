@@ -443,3 +443,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 影片批次優化及獨立效能基準
 bcc7271 GIF 候選快取部署 48706970123 成功。本輪合併提交：MP4 實際整數 video/audio bitrate 相同時共用候選，不改位元率搜尋範圍或編碼參數；GIF 三組 dither 改 async generator 按需產生，原先第一組已達標且抽樣誤差零的提前返回可避免另外兩次 FFmpeg 編碼，其餘情況仍按原順序比較，保留像素/尺寸/時長檢查。新增 MP4 模擬等價及下限重複編碼測試；獨立 Video benchmark workflow 使用 Chromium、WASM、合成 160×96 12影格 10fps MP4，實測三格式容量/尺寸/時間/編碼回報，不阻擋正式 Pages 部署。尚未確認新測試結果、實際速度或記憶體峰值；小型合成檔不代表大型影片。未改 UI/CSS/PSD。交付附正式站與最新部署進度。
+
+
+### 2026-12-11 影片基準通過及第二批優化
+35cf5b9 的獨立 Video benchmark 48707347268 成功：160×96、12 frames、1.2s 合成 MP4 3269B；MP4 cap2124B→2080B/608ms/7回報；WebP cap4000B→3780B/1078ms/10回報；GIF cap4000B→3861B/1303ms/36回報。皆保留尺寸、時長，WebP/GIF各12frames。耗時含解碼驗證且首個格式含引擎載入；不可當成大型影片或前後加速比較。本批 GIF 對超出目標候選只解析尺寸及 timeline，不再解碼三個畫質抽樣；第一份 base 重用已有 sample，所有達標候選的像素比較保持不變。animated WebP 讀入重用同尺寸 OffscreenCanvas 並 clearRect 保留透明度；不改編碼參數。獨立 benchmark 新增寬鬆容量情境、動畫影格數、取消實際編碼及重新處理。新測試尚未確認，無大型影片、實際記憶體峰值或 Photoshop 驗收。未改 UI/CSS/PSD，交付附正式站及部署網址。

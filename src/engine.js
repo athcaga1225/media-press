@@ -64,6 +64,7 @@ async function canvasCompress(file, type, target, signal, report, quality = .8) 
 async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
   if (!('ImageDecoder' in window) || !await ImageDecoder.isTypeSupported('image/webp')) throw new Error('此瀏覽器無法讀取 WebP 動畫。請改用最新版 Chrome 或 Edge，或選擇 GIF／MP4 檔案。');
   const decoder = new ImageDecoder({ data: await file.arrayBuffer(), type: 'image/webp' });
+  let canvas, ctx;
   try {
     await decoder.tracks.ready;
     const count = decoder.tracks.selectedTrack.frameCount;
@@ -72,8 +73,11 @@ async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
       check(signal); report(`正在讀取 WebP 動畫：${i + 1} / ${count} 個影格…`);
       const { image } = await decoder.decode({ frameIndex: i });
       try {
-        const canvas = new OffscreenCanvas(image.displayWidth, image.displayHeight);
-        canvas.getContext('2d').drawImage(image, 0, 0);
+        if(!canvas || canvas.width!==image.displayWidth || canvas.height!==image.displayHeight){
+          canvas=new OffscreenCanvas(image.displayWidth,image.displayHeight);ctx=canvas.getContext('2d');
+        }
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,0,0);
         const blob = await canvas.convertToBlob({ type: 'image/png' });
         const name = `frame-${i}.png`;
         cleanup.push(name); await f.writeFile(name, new Uint8Array(await blob.arrayBuffer()));
