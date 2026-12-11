@@ -43,3 +43,20 @@ test('bounded cache drops discarded payloads but remembers their measured sizes'
  assert.deepEqual(await get(1),{size:20,blob:'q1'});
  assert.deepEqual(await get(2),{size:30});assert.equal(calls,4);
 });
+
+test('GIF separate bounded searches match shared full cache including lossless endpoint reuse',async()=>{
+ for(const target of [0,100,350,900,2000,Infinity]){
+  const run=async bounded=>{
+   const calls=[],cache=new Map();
+   const encode=async(colors,lossy)=>{calls.push([colors,lossy]);return {size:100+colors*3+(200-lossy)*2+(colors%7)*11,blob:colors+'/'+lossy,colors,lossy}};
+   const shared=async(c,l)=>{const key=c+'/'+l;if(!cache.has(key))cache.set(key,encode(c,l));return cache.get(key)};
+   const lossless=await (bounded?encode:shared)(256,0);
+   const byLossiness=bounded?boundedCandidateCache(q=>q===200?lossless:encode(256,200-q),target):q=>shared(256,200-q);
+   const byPalette=bounded?boundedCandidateCache(q=>q===256?lossless:encode(q,0),target):q=>shared(q,0);
+   const a=await searchQuality(q=>byLossiness(Math.round(q)),target,0,200,8);
+   const b=await searchQuality(q=>byPalette(Math.round(q)),target,2,256,8);
+   return {a,b,calls};
+  };
+  assert.deepEqual(await run(true),await run(false));
+ }
+});
