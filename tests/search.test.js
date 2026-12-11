@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchQuality, targetBytes, formatBytes } from '../src/search.js';
+import { searchQuality, targetBytes, formatBytes, boundedCandidateCache } from '../src/search.js';
 test('400 KB uses decimal bytes and rejects invalid bounds', () => {
   assert.equal(targetBytes(400, 1000), 400000);
   for (const n of [NaN, Infinity, 0, -1, 100001]) assert.throws(() => targetBytes(n, 1000));
@@ -20,4 +20,26 @@ test('already small high-quality encoding is used without unnecessary retries', 
 
 test('adaptive file sizes use decimal units and trim trailing zeros', () => {
   for (const [bytes,label] of [[0,'0 KB'],[150000,'150 KB'],[999000,'999 KB'],[1000000,'1 MB'],[57450000,'57.45 MB'],[999560000,'999.56 MB'],[1000000000,'1 GB'],[1021130000,'1.02 GB'],[6040560000,'6.04 GB'],[12580320000,'12.58 GB']]) assert.equal(formatBytes(bytes),label);
+});
+
+test('bounded discrete cache returns the exact same winning payload and encoder calls as full cache',async()=>{
+ for(const target of [0, 100, 500, 999, 2000]){
+  for(const noisy of [false,true]){
+   const run=async bounded=>{
+    const calls=[],cache=new Map();
+    const encode=async q=>{calls.push(q);return {size:100+q*9+(noisy?(q%7)*19:0),blob:'payload-'+q}};
+    const get=bounded?boundedCandidateCache(encode,target):async q=>{if(!cache.has(q))cache.set(q,encode(q));return cache.get(q)};
+    const result=await searchQuality(q=>get(Math.round(q)),target,0,100,20);
+    return {result,calls};
+   };
+   assert.deepEqual(await run(true),await run(false));
+  }
+ }
+});
+test('bounded cache drops discarded payloads but remembers their measured sizes',async()=>{
+ let calls=0;const get=boundedCandidateCache(async q=>({size:++calls*10,blob:'q'+q}),25);
+ await get(0);await get(1);await get(2);await get(3);
+ assert.deepEqual(await get(0),{size:10,blob:'q0'});
+ assert.deepEqual(await get(1),{size:20,blob:'q1'});
+ assert.deepEqual(await get(2),{size:30});assert.equal(calls,4);
 });
