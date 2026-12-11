@@ -459,3 +459,7 @@ bcc7271 GIF 候選快取部署 48706970123 成功。本輪合併提交：MP4 實
 
 ### 2026-12-11 未完成輸出清理診斷
 8d28a50 的 Test and build 48712627373 已成功；Pages 48712627313 與 HD stress 48712127074 查詢時尚在執行。本批補正式 directPSB 失敗路徑：不再吞掉 abort/remove/lease release 失敗；原始 QuotaExceededError 與 cause 保留，額外提示暫存可能仍占用空間；lease===false 不刪除別的分頁持有的路徑；source.clear 以 finally 確保執行。新增注入 write quota + remove failure 的 production 單元測試。成功輸出格式、壓縮演算法、UI/CSS 未改。此處是失敗診斷而非保證清除所有殘留，真實硬碟耗盡尚未驗證。最新測試與部署待確認。
+
+
+### 2026-12-12 WebP 嚴格容量編碼策略
+使用者實測約40MB MP4→400KB WebP 耗時十幾分鐘；原片尺寸、fps、長度未知。HD stress 48712127074 全7組通過：720p/3s WebP 2MB目標→1824206B/52.794s；1080p/3s WebP 2MB目標→1977704B/292.541s；MP4 8.862/17.258s、GIF 2.087/3.909s；720p/15s MP4 13.878s。f247bdb Pages 48712816211 已成功。瓶頸為高運算等級無損優先與多輪完整WebP編碼。本批新增 searchVideoWebp：僅 MP4/MOV、目標≤1MB且≤原檔10% 自動使用；低運算無損探測(1/quality25)，達標保留無損，≤4倍目標才嘗試精細無損；有損 level2 快速品質區間搜尋，level6 精細鄰近/擴展/整數二分，輸出依實際容量判定。若精細無法達標仍檢查q100，保留實測達標或最小結果；非單調容量及無損4倍門檻屬啟發式，不能保證全域最佳，也不保證每片完全同畫質。保留舊策略及測試專用 webpStrategy override；非嚴格影片/圖片/GIF/其他引擎不變。新增單元測試及 browser QA 對同MP4的 legacy/fast、384×216小型與720p廣告/動態兩組400KB比較，檢查實際容量、尺寸、全部影格/時長、三幀原尺寸RGB MSE（容許最多5%約0.21dB），舊無損時不得退化。Pages relevant-change gate 必須通過比較才部署；不強制單次速度門檻，記錄實際耗時。尚未取得新策略測試或加速結果，40MB實檔未重測，沒有宣稱達成減半目標。未改UI/CSS/PSD/MP4/GIF。

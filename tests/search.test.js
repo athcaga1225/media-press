@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchQuality, targetBytes, formatBytes, boundedCandidateCache, mp4Rates } from '../src/search.js';
+import { searchQuality, targetBytes, formatBytes, boundedCandidateCache, mp4Rates, useFastVideoWebp, searchVideoWebp } from '../src/search.js';
 test('400 KB uses decimal bytes and rejects invalid bounds', () => {
   assert.equal(targetBytes(400, 1000), 400000);
   for (const n of [NaN, Infinity, 0, -1, 100001]) assert.throws(() => targetBytes(n, 1000));
@@ -78,4 +78,42 @@ test('MP4 floor bitrate avoids redundant full encodings',async()=>{
  const cache=boundedCandidateCache(async key=>{calls++;return {size:500000,blob:key}},target);
  const result=await searchQuality(q=>{const {videoRate,audioRate}=mp4Rates(target,duration,q,false);return cache(videoRate+'/'+audioRate)},target,.03,.94,5);
  assert.equal(calls,1);assert.equal(result.met,false);assert.equal(result.blob,'1000/0');
+});
+
+test('fast WebP strategy is restricted to tight video targets',()=>{
+ assert.equal(useFastVideoWebp('mp4',40000000,400000),true);
+ assert.equal(useFastVideoWebp('mov',40000000,1000000),true);
+ for(const [ext,bytes,target] of [['webp',40000000,400000],['gif',40000000,400000],['mp4',400000,400000],['mp4',40000000,2000000],['mp4',40000000,null]])assert.equal(useFastVideoWebp(ext,bytes,target),false);
+});
+test('fast WebP keeps true lossless when a low-effort or near-cap precise candidate fits',async()=>{
+ for(const near of [false,true]){
+  const calls=[];
+  const r=await searchVideoWebp(async(q,a,effort)=>{calls.push([q,effort]);return {size:near&&effort===1?1500:900,blob:'lossless'}},1000);
+  assert.equal(r.met,true);assert.equal(r.lossless,true);assert.equal(r.blob,'lossless');
+  assert.deepEqual(calls,near?[[-1,1],[-1,6]]:[[-1,1]]);
+ }
+});
+test('fast WebP fine refinement finds the highest integer quality for monotonic actual sizes',async()=>{
+ for(const bias of [-320,-100,0,100,500])for(const cap of [500,1000,1500,5000]){
+  const calls=[];
+  const actual=q=>300+q*21;
+  const r=await searchVideoWebp(async(q,a,effort)=>{
+   calls.push([q,effort]);return {size:q<0?cap*9:effort===6?actual(q):Math.max(1,actual(q)+bias),blob:q+'/'+effort};
+  },cap);
+  const expected=Math.min(100,Math.floor((cap-300)/21));
+  assert.equal(r.met,true);assert.equal(r.quality,expected);assert.equal(r.blob,expected+'/6');assert.equal(r.size,actual(expected));
+  assert.equal(r.attempts,calls.length);assert.equal(new Set(calls.map(c=>c.join('/'))).size,calls.length);
+  assert.ok(!calls.some(([q,effort])=>q<0&&effort===6));
+ }
+});
+test('fast WebP impossible cap returns the smallest measured complete result truthfully',async()=>{
+ const calls=[];
+ const r=await searchVideoWebp(async(q,a,effort)=>{
+  calls.push([q,effort]);return {size:q<0?10000:2000+q*10+(effort===6?0:200),blob:q+'/'+effort};
+ },1000);
+ assert.equal(r.met,false);assert.equal(r.size,2000);assert.equal(r.blob,'0/6');assert.deepEqual(calls,[[-1,1],[0,2],[0,6],[100,6]]);
+});
+test('fast WebP preserves a fitting cheap candidate when precise endpoints cannot fit',async()=>{
+ const r=await searchVideoWebp(async(q,a,effort)=>({size:q<0?10000:effort===6?2000:500+q*10,blob:q+'/'+effort}),1000);
+ assert.equal(r.met,true);assert.ok(r.size<=1000);assert.equal(r.compressionLevel,2);
 });

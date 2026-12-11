@@ -55,3 +55,88 @@ export function mp4Rates(target,duration,quality,hasAudio){
   const audioRate=hasAudio?Math.max(8000,Math.min(96000,Math.floor(budget*.12))):0;
   return {videoRate:Math.max(1000,Math.floor(budget-audioRate)),audioRate};
 }
+
+// Tight video-to-WebP targets: use cheaper full-animation probes to locate
+// the quality interval, then refine with the original high-effort encoder.
+// Only measured complete files can be returned; no scaling or frame dropping.
+// Like the existing binary search, refinement assumes approximate monotonicity
+// of quality and bytes. The quick lossless estimate is a heuristic, not a proof.
+export function useFastVideoWebp(extension,sourceBytes,target){
+  return ['mp4','mov'].includes(extension) && target!==null &&
+    target<=1000000 && target<=sourceBytes*.1;
+}
+export async function searchVideoWebp(encode,target){
+  let attempts=0,smallest=null,quickBest=null,fineBest=null;
+  const probe=async(q,effort)=>{
+    const r={...await encode(q,++attempts,effort),quality:q,compressionLevel:effort};
+    if(!smallest||r.size<smallest.size)smallest=r;
+    return r;
+  };
+  const finish=r=>({...r,met:r.size<=target,attempts,...(r.quality<0?{lossless:true}:{})});
+
+  // The input video may contain flat graphics. Preserve true losslessness
+  // whenever the low-effort lossless encode already fits; give near-cap
+  // lossless candidates the same high-effort opportunity as the old path.
+  const quickLossless=await probe(-1,1);
+  if(quickLossless.size<=target)return finish(quickLossless);
+  if(quickLossless.size<=target*4){
+    const lossless=await probe(-1,6);
+    if(lossless.size<=target)return finish(lossless);
+  }
+
+  const quick=async q=>{
+    const r=await probe(q,2);
+    if(r.size<=target&&(!quickBest||q>quickBest.quality))quickBest=r;
+    return r;
+  };
+  const low=await quick(0);
+  if(low.size<=target){
+    let lo=0,hi=101;
+    // Five inexpensive probes yield a narrow initial quality interval.
+    for(let i=0;i<5&&hi-lo>1;i++){
+      const q=Math.floor((lo+hi)/2),r=await quick(q);
+      if(r.size<=target)lo=q;else hi=q;
+    }
+  }
+
+  const fineSeen=new Map();
+  const fine=async q=>{
+    if(fineSeen.has(q))return fineSeen.get(q);
+    const r=await probe(q,6);
+    if(r.size<=target&&(!fineBest||q>fineBest.quality))fineBest=r;
+    // Retain only metadata for non-winning fine probes.
+    fineSeen.set(q,r.size);
+    return r.size;
+  };
+  // The high-effort final result is selected using actual encoded bytes,
+  // not the low-effort size estimate. First check neighboring qualities,
+  // then expand the interval only if the cheap estimate is inaccurate.
+  const guess=quickBest?.quality??0;
+  let lo=-1,hi=101;
+  if(await fine(guess)<=target){
+    lo=guess;
+    for(let step=1;lo<100&&hi===101;step=step*2+1){
+      const q=Math.min(100,guess+step);
+      if(await fine(q)<=target)lo=q;else hi=q;
+    }
+  }else{
+    hi=guess;
+    for(let step=1;lo<0&&hi>0;step=step*2+1){
+      const q=Math.max(0,guess-step);
+      if(await fine(q)<=target)lo=q;else hi=q;
+    }
+  }
+  if(lo>=0){
+    while(hi-lo>1&&lo<100){
+      const q=Math.floor((lo+hi)/2);
+      if(await fine(q)<=target)lo=q;else hi=q;
+    }
+    return finish(fineBest);
+  }
+  // Keep the legacy high-quality endpoint check if the lowest precise
+  // quality fails. This also handles some nonmonotonic animation sizes.
+  if(await fine(100)<=target)return finish(fineBest);
+  // A cheap candidate can occasionally be smaller than the precise one.
+  // Prefer a verified fitting file rather than misreporting an unmet cap.
+  return finish(quickBest||smallest);
+}

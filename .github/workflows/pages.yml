@@ -19,6 +19,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,6 +33,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify UI layout and interactions
         run: timeout --signal=TERM 90s node scripts/verify-ui.mjs
+      - name: Verify tight WebP speed and sampled quality
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || ! git diff --quiet "$BEFORE" HEAD -- src/engine.js src/search.js scripts/verify-webp-fast.mjs .github/workflows/pages.yml; then
+            timeout --signal=TERM 900s node scripts/verify-webp-fast.mjs --hd
+          else
+            echo "WebP encoder unchanged; comparison not required."
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,5 +1,5 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates } from './search.js';
+import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates, useFastVideoWebp, searchVideoWebp } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
 let ffmpeg, loadPromise;
 let logs = [];
@@ -90,7 +90,7 @@ async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
     return { args: ['-f', 'concat', '-safe', '0', '-i', 'frames.txt'], count };
   } finally { decoder.close(); }
 }
-export async function processMedia(file, output, target, signal, report, { level = 'balanced' } = {}) {
+export async function processMedia(file, output, target, signal, report, { level = 'balanced', webpStrategy = 'auto' } = {}) {
   const extension = file.name.split('.').pop().toLowerCase();
   const format = output === 'original' ? (extension === 'jpeg' ? 'jpg' : extension) : output;
   const sameFormat = output === 'original';
@@ -154,8 +154,8 @@ export async function processMedia(file, output, target, signal, report, { level
       }
       return { ...await optimizeGifCandidates(bases(), target, signal, report), format };
     }
-    const encode = async (quality, attempt) => {
-      check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，保留原始尺寸與影格率…`);
+    const encode = async (quality, attempt, effort = 6) => {
+      check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，保留原始尺寸與影格率…`);check(signal);
       let options;
       if (format === 'png') {
         if (quality < 0) options = ['-map', '0:v:0', '-frames:v', '1', '-c:v', 'png', '-compression_level', '9', '-pred', 'mixed'];
@@ -171,8 +171,8 @@ export async function processMedia(file, output, target, signal, report, { level
         options = ['-map', '0:v:0', '-an', '-c:v', 'libwebp_anim',
           '-vf', 'showinfo',
           '-lossless', quality < 0 ? '1' : '0',
-          '-quality', String(quality < 0 ? 100 : Math.round(quality)),
-          '-compression_level', '6', '-loop', '0', ...frameLimit,
+          '-quality', String(quality < 0 ? (effort === 6 ? 100 : 25) : Math.round(quality)),
+          '-compression_level', String(effort), '-loop', '0', ...frameLimit,
           '-fps_mode', 'passthrough'];
       } else if (format === 'mp4') {
         const {videoRate,audioRate} = mp4Rates(target,duration,quality,hasAudio);
@@ -196,6 +196,8 @@ export async function processMedia(file, output, target, signal, report, { level
       report(format === 'png' ? '正在最佳化 PNG，保留原始像素與透明度…' : '正在壓縮圖片，保留原始尺寸與動畫時間…');
       result = await encode(format === 'png' ? -1 : quality * 100, 1);
       if (format === 'png') result.lossless = true;
+    } else if (format === 'webp' && ['mp4','mov'].includes(extension) && (webpStrategy==='fast' || (webpStrategy!=='legacy' && useFastVideoWebp(extension,file.size,target)))) {
+      result = await searchVideoWebp(encode,target);
     } else if (format === 'webp') {
       // Graphics can be smaller in true lossless mode than in high-quality lossy
       // mode. Never force them through lossy encoding if lossless already fits.
