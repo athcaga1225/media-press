@@ -162,7 +162,7 @@ $('#clear').onclick = () => { files.forEach(release); files = []; fileFeedback('
 for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { $('#unit').value = '1000'; $('#target').value = b.dataset.size; updatePresets(); };
 function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); }
 $('#target').oninput = $('#unit').onchange = updatePresets;
-for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); fadeSettings(); };
+for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); };
 $('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('正在停止處理。已完成的檔案仍可下載。');if(activeItem)render(); } };
 $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
