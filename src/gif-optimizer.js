@@ -1,4 +1,4 @@
-import { searchQuality } from './search.js';
+import { searchQuality, boundedCandidateCache } from './search.js';
 function check(signal) { if (signal.aborted) throw new DOMException('處理已停止', 'AbortError'); }
 let library;
 async function optimize(blob, colors, lossy, signal) {
@@ -103,25 +103,25 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
   // First optimize without color changes. Never requantize an uploaded GIF if
   // structural optimization alone reaches its cap.
   for (let i = 0; i < bases.length; i++) {
-    const base = bases[i], cache = new Map();
+    const base = bases[i];
     await consider({ blob: base, size: base.size, colors: 256, lossy: 0 }, original && i === 0);
     const encode = (colors, lossy) => {
-      const key = `${colors}/${lossy}`;
-      if (!cache.has(key)) {
-        report(`正在壓縮 GIF：第 ${++attempt} 組設定（${colors} 色）…`);
-        cache.set(key, optimize(base, colors, lossy, signal));
-      }
-      return cache.get(key);
+      report(`正在壓縮 GIF：第 ${++attempt} 組設定（${colors} 色）…`);
+      return optimize(base, colors, lossy, signal);
     };
     const lossless = await encode(256, 0); await consider(lossless, i === 0);
+    // Each search has its own bounded cache. Their only shared encoding is
+    // the lossless endpoint (256 colors, 0 lossiness), reused explicitly.
+    const byLossiness = boundedCandidateCache(q => q === 200 ? lossless : encode(256, 200 - q), target);
+    const byPalette = boundedCandidateCache(q => q === 256 ? lossless : encode(q, 0), target);
     if (i === 0 && best?.error === 0) return { ...best, met: true };
     // Keep all colors where possible; search lossiness instead of immediately
     // throwing away gradients. Always start again from the same source GIF.
-    const lossy = await searchQuality(q => encode(256, 200 - Math.round(q)), target, 0, 200, 8);
+    const lossy = await searchQuality(q => byLossiness(Math.round(q)), target, 0, 200, 8);
     await consider(lossy);
     // Color reduction can beat severe lossy distortion. Compare actual decoded
     // sample pixels instead of assuming that more palette entries looks better.
-    const palette = await searchQuality(q => encode(Math.round(q), 0), target, 2, 256, 8);
+    const palette = await searchQuality(q => byPalette(Math.round(q)), target, 2, 256, 8);
     await consider(palette);
   }
   return best ? { ...best, met: true } : { ...smallest, met: false };
