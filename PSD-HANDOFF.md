@@ -427,3 +427,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 指定大小／不指定大小閃爍修正
 使用者回報切換兩種壓縮方式會閃一下。確認 src/main.js 的 compression-method onchange 呼叫 fadeSettings()，造成整個 settings-controls 由 opacity .55 至 1 的 160ms 動畫。7470acf0d4b8561cdbd90750b6093afb0b23381c 僅移除此事件中的淡入呼叫，保留其他分頁切換、按壓效果、選取樣式、欄位切換及壓縮核心，不改 CSS 或版面。6e6db6124b853f2189aa7e5b98f453f41b985d16 新增 Chromium 四種視窗檢查兩種壓縮方式切換時不觸發 setting-state-in 且對應欄位正常顯示。最新 CI／部署待確認；實際使用者畫面尚未驗收。交付附正式站與本次部署網址。
+
+
+### 2026-12-11 部署阻擋修正
+先前 CDP 拒絕下載後恢復 allowAndName 的 5314442 仍在 retry 回報 canceled。0a509cbfdf6e1ced567356f2d0cb94722edc2c39 改為單次 capture click preventDefault 模擬下載未啟動，驗證 OPFS 及 URL 保留，之後不變更瀏覽器下載策略，實際下載並逐 byte 比對。這是較窄的連結層阻擋測試，非真實下載途中失敗或硬碟耗盡；後者仍未驗收。保留前已通過的真實 OPFS 故障注入、佇列恢復、四視窗及指定大小切換無淡入測試。此次只修測試，不動產品或視覺。最新 CI/部署待確認。
