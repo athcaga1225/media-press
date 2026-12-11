@@ -68,6 +68,16 @@ try {
     });
     assert.equal(hero.lineBreak, 'none');
     assert.ok(hero.spread < 3 && hero.scrollWidth <= hero.width + 2, 'Hero must fit on one line: '+JSON.stringify(hero));
+    // Switching compression size method must not fade the settings region.
+    await page.locator('[data-mode="compress"]').click();
+    for(const method of ['auto','target']){
+      const radio=page.locator('[name="compression-method"][value="'+method+'"]');
+      await radio.locator('xpath=following-sibling::span').click();
+      assert.equal(await radio.isChecked(),true);
+      assert.equal(await page.locator('.work-sidebar:not(.psd-sidebar) .settings-controls').evaluate(el=>el.classList.contains('setting-state-in')),false,'Compression method switch must not trigger panel fade');
+      assert.equal(await page.locator('#quality-settings').isVisible(),method==='auto');
+      assert.equal(await page.locator('#compression-target').isVisible(),method==='target');
+    }
     const baseline = [];
     for (const [mode, selector] of modes) {
       process.stdout.write('Checking ' + JSON.stringify({ viewport, mode }) + '\\n');
