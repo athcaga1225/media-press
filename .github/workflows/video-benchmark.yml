@@ -1,0 +1,22 @@
+name: Video benchmark
+on:
+  push:
+    branches: [main]
+    paths: ['src/engine.js','src/gif-optimizer.js','src/search.js','scripts/verify-video.mjs','.github/workflows/video-benchmark.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run prepare:assets
+      - run: npx playwright install --with-deps chromium
+      - run: timeout --signal=TERM 180s node scripts/verify-video.mjs

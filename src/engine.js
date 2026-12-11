@@ -1,5 +1,5 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { searchQuality, formatBytes, boundedCandidateCache } from './search.js';
+import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
 let ffmpeg, loadPromise;
 let logs = [];
@@ -133,7 +133,8 @@ export async function processMedia(file, output, target, signal, report, { level
     const hasAudio = /Stream .*Audio:/.test(metadata);
     const frameLimit = frameCount ? ['-frames:v', String(frameCount)] : [];
     if (format === 'gif') {
-      const bases = [];
+      // Generate each color variant only when the optimizer needs it.
+      async function* bases() {
       // Each palette/dither variant comes from the original video. Stable
       // ordered dithering is often substantially easier for GIF to compress.
       for (const [index, dither] of ['sierra2_4a', 'bayer:bayer_scale=3', 'none'].entries()) {
@@ -144,9 +145,10 @@ export async function processMedia(file, output, target, signal, report, { level
         check(signal);
         if (code !== 0) throw new Error('GIF 編碼失敗，請確認檔案完整或改用較小檔案。');
         const bytes = await f.readFile(outputName); await f.deleteFile(outputName);
-        bases.push(new Blob([bytes], { type: 'image/gif' }));
+        yield new Blob([bytes], { type: 'image/gif' });
       }
-      return { ...await optimizeGifCandidates(bases, target, signal, report), format };
+      }
+      return { ...await optimizeGifCandidates(bases(), target, signal, report), format };
     }
     const encode = async (quality, attempt) => {
       check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，保留原始尺寸與影格率…`);
@@ -169,9 +171,7 @@ export async function processMedia(file, output, target, signal, report, { level
           '-compression_level', '6', '-loop', '0', ...frameLimit,
           '-fps_mode', 'passthrough'];
       } else if (format === 'mp4') {
-        const budget = Math.max(1000, target * 8 / duration * quality);
-        const audioRate = hasAudio ? Math.max(8000, Math.min(96000, Math.floor(budget * .12))) : 0;
-        const videoRate = Math.max(1000, Math.floor(budget - audioRate));
+        const {videoRate,audioRate} = mp4Rates(target,duration,quality,hasAudio);
         const dimensions = metadata.match(/Video:.*?\b(\d{2,5})x(\d{2,5})\b/);
         const odd = dimensions && (Number(dimensions[1]) % 2 || Number(dimensions[2]) % 2);
         options = ['-map', '0:v:0', '-map', '0:a:0?', '-vf', 'showinfo', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', String(videoRate), '-maxrate', String(videoRate), '-bufsize', String(videoRate * 2), '-pix_fmt', odd ? 'yuv444p' : 'yuv420p', '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', String(audioRate || 8000), '-movflags', '+faststart'];
@@ -203,6 +203,16 @@ export async function processMedia(file, output, target, signal, report, { level
         result = await searchQuality((quality, attempt) => cached(Math.round(quality), attempt + 1), target, ...range);
         if (!result.met && lossless.size < result.size) result = { ...lossless, met: false, lossless: true };
       }
+    } else if (format === 'mp4') {
+      // Different quality fractions can clamp to exactly the same bitrate pair.
+      // Reuse only identical encoder settings, never approximate the target.
+      const cached = boundedCandidateCache((key,q,attempt)=>encode(q,attempt),target,key=>{
+        const [v,a]=key.split('/').map(Number);return v+a;
+      });
+      result = await searchQuality((q,attempt)=>{
+        const {videoRate,audioRate}=mp4Rates(target,duration,q,hasAudio);
+        return cached(videoRate+'/'+audioRate,q,attempt);
+      },target,...range);
     } else result = await searchQuality(encode, target, ...range);
     // Preserve an already smaller original instead of presenting a larger recompression as success.
     return finish(result);

@@ -439,3 +439,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 GIF 候選記憶體優化
 184bdb1 WebP 優化的 Test and build 與 Pages 48705934740 均成功。9a3ad04e5c734e9726ae3b04941e3aaa3825b136 將 GIF 各原始色彩方案的 lossy/palette 搜尋改為各自 boundedCandidateCache，唯一重疊的 (256,0) lossless 候選明確共用；保留原來搜尋次序、品質選擇、像素比較及尺寸/播放時間驗證。66b45bbefce1e87a1ca74e6ab02f179c18f2015e 新增模擬與共享完整 cache 比對，涵蓋達標、未達標及 Infinity；驗證最終候選與編碼呼叫相同。未改正式 UI、CSS、PSD、MP4；實際記憶體峰值及影片耗時仍未量測。最新 CI/部署待確認，交付附正式站及部署網址。
+
+
+### 2026-12-11 影片批次優化及獨立效能基準
+bcc7271 GIF 候選快取部署 48706970123 成功。本輪合併提交：MP4 實際整數 video/audio bitrate 相同時共用候選，不改位元率搜尋範圍或編碼參數；GIF 三組 dither 改 async generator 按需產生，原先第一組已達標且抽樣誤差零的提前返回可避免另外兩次 FFmpeg 編碼，其餘情況仍按原順序比較，保留像素/尺寸/時長檢查。新增 MP4 模擬等價及下限重複編碼測試；獨立 Video benchmark workflow 使用 Chromium、WASM、合成 160×96 12影格 10fps MP4，實測三格式容量/尺寸/時間/編碼回報，不阻擋正式 Pages 部署。尚未確認新測試結果、實際速度或記憶體峰值；小型合成檔不代表大型影片。未改 UI/CSS/PSD。交付附正式站與最新部署進度。

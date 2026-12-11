@@ -89,8 +89,7 @@ function pixelError(reference, candidate) {
   return sum / Math.max(1, count);
 }
 export async function optimizeGifCandidates(bases, target, signal, report, { original = false } = {}) {
-  const reference = await sampler(bases[0], signal);
-  let smallest = { blob: bases[0], size: bases[0].size, colors: 256, lossy: 0 }, best = null, attempt = 0;
+  let reference, smallest, best = null, attempt = 0;
   async function consider(result, exact = false) {
     check(signal);
     const sample = await sampler(result.blob, signal);
@@ -102,8 +101,11 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
   }
   // First optimize without color changes. Never requantize an uploaded GIF if
   // structural optimization alone reaches its cap.
-  for (let i = 0; i < bases.length; i++) {
-    const base = bases[i];
+  let i = -1;
+  for await (const base of bases) {
+    i++;
+    check(signal);
+    if(i===0){reference=await sampler(base,signal);smallest={blob:base,size:base.size,colors:256,lossy:0};}
     await consider({ blob: base, size: base.size, colors: 256, lossy: 0 }, original && i === 0);
     const encode = (colors, lossy) => {
       report(`正在壓縮 GIF：第 ${++attempt} 組設定（${colors} 色）…`);
@@ -124,5 +126,6 @@ export async function optimizeGifCandidates(bases, target, signal, report, { ori
     const palette = await searchQuality(q => byPalette(Math.round(q)), target, 2, 256, 8);
     await consider(palette);
   }
+  if(!smallest)throw new Error('GIF 沒有可用的色彩方案。');
   return best ? { ...best, met: true } : { ...smallest, met: false };
 }

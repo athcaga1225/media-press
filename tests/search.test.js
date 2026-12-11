@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchQuality, targetBytes, formatBytes, boundedCandidateCache } from '../src/search.js';
+import { searchQuality, targetBytes, formatBytes, boundedCandidateCache, mp4Rates } from '../src/search.js';
 test('400 KB uses decimal bytes and rejects invalid bounds', () => {
   assert.equal(targetBytes(400, 1000), 400000);
   for (const n of [NaN, Infinity, 0, -1, 100001]) assert.throws(() => targetBytes(n, 1000));
@@ -59,4 +59,23 @@ test('GIF separate bounded searches match shared full cache including lossless e
   };
   assert.deepEqual(await run(true),await run(false));
  }
+});
+
+test('MP4 identical bitrate settings are encoded once without changing selected payload',async()=>{
+ for(const duration of [1,60,3600])for(const hasAudio of [false,true])for(const target of [1000,50000,1000000]){
+  const run=async cached=>{
+   let calls=0;
+   const encode=async q=>{calls++;const {videoRate,audioRate}=mp4Rates(target,duration,q,hasAudio);return {size:Math.round((videoRate+audioRate)*duration/8)+400,blob:videoRate+'/'+audioRate}};
+   const cache=boundedCandidateCache((key,q)=>encode(q),target,key=>key.split('/').map(Number).reduce((a,b)=>a+b,0));
+   const result=await searchQuality(q=>{const {videoRate,audioRate}=mp4Rates(target,duration,q,hasAudio);return cached?cache(videoRate+'/'+audioRate,q):encode(q)},target,.03,.94,5);
+   return {result,calls};
+  };
+  const old=await run(false),next=await run(true);assert.deepEqual(next.result,old.result);assert.ok(next.calls<=old.calls);
+ }
+});
+test('MP4 floor bitrate avoids redundant full encodings',async()=>{
+ const target=1000,duration=3600;let calls=0;
+ const cache=boundedCandidateCache(async key=>{calls++;return {size:500000,blob:key}},target);
+ const result=await searchQuality(q=>{const {videoRate,audioRate}=mp4Rates(target,duration,q,false);return cache(videoRate+'/'+audioRate)},target,.03,.94,5);
+ assert.equal(calls,1);assert.equal(result.met,false);assert.equal(result.blob,'1000/0');
 });

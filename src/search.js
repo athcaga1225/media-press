@@ -48,3 +48,10 @@ export function formatBytes(bytes) {
   const [divisor, unit] = bytes >= 1e9 ? [1e9, 'GB'] : bytes >= 1e6 ? [1e6, 'MB'] : [1e3, 'KB'];
   return `${Number((bytes / divisor).toFixed(2))} ${unit}`;
 }
+
+// Actual integer encoder settings, shared by the encoder and its cache key.
+export function mp4Rates(target,duration,quality,hasAudio){
+  const budget=Math.max(1000,target*8/duration*quality);
+  const audioRate=hasAudio?Math.max(8000,Math.min(96000,Math.floor(budget*.12))):0;
+  return {videoRate:Math.max(1000,Math.floor(budget-audioRate)),audioRate};
+}
