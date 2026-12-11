@@ -419,3 +419,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 低容量瀏覽器驗收及下載保留測試
 已讀取 c0fab69 部署 48525809443 完整 job log，43/43 Node tests，Chromium quota injection（第二檔寫入失敗、保留第一檔下載、第三檔暫停、清理並恢復佇列）與四種視窗 UI smoke 全部通過，Pages 部署成功。a02282c4aa206ccbf22433972906df52d8e12473 增加 Chromium CDP 拒絕下載情境，檢查 OPFS 檔及下載 URL 不變，再恢復下載並逐 byte 比較下載與 OPFS。此為瀏覽器層阻擋測試，非實體下載磁碟耗盡；新增測試及部署尚未確認。未修改正式 UI、CSS、壓縮或寫入引擎。低容量剩餘：實際磁碟峰值、真實下載磁碟不足、清理失敗及瀏覽器相容性。手機基本可用即可；之後桌機影片效能優先。交付附正式網址及部署進度。
+
+
+### 2026-12-11 下載測試修正與影片效能初步盤點
+上一輪 2503a48 的部署 48694459338 失敗：43項 Node tests 通過，但 Chromium 拒絕下載測試將 Page.setDownloadBehavior 恢復 default 後，retry 回報 canceled（verify-ui.mjs:177）。10c40ed97e26f0889de6833b1ed206af04bd7ed9 改為 Browser.setDownloadBehavior 指定 browserContextId，實際等待拒絕下載結果，再恢復 Playwright allowAndName 與明確暫存下載路徑，保留逐 byte 比對及 finally 清理。未改正式產品程式碼。CI/部署待確認，不得稱下載保留測試已通過。影片效能初步檢閱 src/engine.js 與 gif-optimizer.js：影片輸入已用 WORKERFS 避免整份 MEMFS 複製；WebP 指定容量先無損再多次品質搜尋（整數品質 Map 保留所有候選 Blob）；GIF 從原片產生三套 palette/dither，再作最佳化；MP4 多次 bitrate 搜尋。下一步先建立可在 CI 運行的合成影片效能基準（原尺寸、影格、時長、目標容量、耗時、嘗試數），再評估候選 Blob 保留與重複編碼，避免犧牲畫質或未達標回報正確性。此輪沒有修改影片核心；低容量真實磁碟峰值未量測。
