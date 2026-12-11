@@ -153,11 +153,31 @@ try {
     return names;
   });
   assert.equal((await outputNames()).length,1,'failed output must be removed');
+  // A canceled browser download must not revoke the app's OPFS output or URL.
+  const originalOutput=await outputNames();
+  const originalHref=await rows.nth(0).locator('[data-part="psd-download"]').getAttribute('href');
+  // Cancel at the browser layer, before the download completes, using Chromium CDP.
+  const session=await queuePage.context().newCDPSession(queuePage);
+  await session.send('Page.setDownloadBehavior',{behavior:'deny'});
+  try {
+    await rows.nth(0).locator('[data-part="psd-download"]').click();
+    // Page.setDownloadBehavior denies the download without changing the app state.
+    assert.deepEqual(await outputNames(),originalOutput);
+    assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').getAttribute('href'),originalHref);
+    assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
+  } finally {
+    await session.send('Page.setDownloadBehavior',{behavior:'default'});
+    await session.detach();
+  }
+  // Playwright's browser context allows downloads; retry and verify actual bytes below.
   const downloaded=queuePage.waitForEvent('download');
   await rows.nth(0).locator('[data-part="psd-download"]').click();
   const download=await downloaded;
   assert.equal(download.suggestedFilename(),'first-small.psb');
   assert.equal(await download.failure(),null);
+  const downloadedBytes=await (await import('node:fs/promises')).readFile(await download.path());
+  const storedBytes=await queuePage.evaluate(async name=>{const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle('media-press-lab');return Array.from(new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()));},originalOutput[0]);
+  assert.deepEqual(downloadedBytes,Buffer.from(storedBytes),'retried download must match stored output bytes');
   assert.equal((await outputNames()).length,1,'download must retain output until removal');
   await rows.nth(0).locator('[data-part="psd-remove"]').click();
   await queuePage.waitForFunction(()=>document.querySelectorAll('#psd-items .psd-document').length===2);
