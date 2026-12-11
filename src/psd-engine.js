@@ -302,7 +302,16 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  mark('回填長度');await flush();await backpatch(maskPos,be(maskLength,8));await backpatch(liPos,be(liLength,8));let pending=[],pendingSize=0,pendingPos=0;const flushRecords=async()=>{if(pendingSize){await backpatch(pendingPos,cat(...pending));pending=[];pendingSize=0}};for(const r of s.records){let desc=r.cs.flatMap(c=>[be(c.id,2),be(c.outBytes,8)]),a=cat(r.head,...desc,r.blend,be(r.extra.length),r.extra);if(pendingSize&&(pendingSize+a.length>4*1024*1024||pendingPos+pendingSize!==r.headerPos))await flushRecords();if(!pendingSize)pendingPos=r.headerPos;pending.push(a);pendingSize+=a.length}await flushRecords();
  await writer.close();writer=null;let result=await (await dir.getFileHandle(name)).getFile();mark('驗證輸出');check(result.size===pos,'輸出檔案長度不符');progress('驗證輸出結構',99);let audit=await verifyDirectOutput(result,file,meta,target,dpi,s,{...options,assetChanges});progress('完成結構驗證',100);
  mark('完成');warnings.add('向量及圖層效果仍部分換算，須 Photoshop 驗收');return {timings:{totalMs:performance.now()-started,phasesMs:timings},result,count,skipped:0,total:0,assets,retained,assetChanges:[...assetChanges].map(([id,v])=>({id,...v})),audit,storage:{outputBytes:result.size,rawSpoolBytes:0,quotaBefore:estimate?.usage??null,quotaPeak,estimate:sizeEstimate,quotaAfter:(await navigator.storage?.estimate?.().catch(()=>null))?.usage??null},quotaBefore:free,rawReference:rough,warnings:[...warnings],outputName:name,cleanup:async()=>{await dir.removeEntry(name);await lease?.();lease=null}};
- }catch(e){if(writer)await writer.abort().catch(()=>{});if(dir&&name)await dir.removeEntry(name).catch(()=>{});await lease?.().catch(()=>{});const detail=e?.name==='QuotaExceededError'?'暫存空間不足（QuotaExceededError）：'+e.message:e.message;throw new Error(phase+'｜圖層 '+layer+'｜通道 '+channel+'：'+detail,{cause:e})}finally{await composites?.cleanup?.();source.clear()}
+ }catch(e){
+ const failures=[];
+ if(writer)try{await writer.abort()}catch(err){failures.push('停止寫入：'+err.message)}
+ // Never remove a path for which another tab holds the lease.
+ if(dir&&name&&lease!==false)try{await dir.removeEntry(name)}catch(err){if(err.name!=='NotFoundError')failures.push('刪除未完成輸出：'+err.message)}
+ if(typeof lease==='function')try{await lease()}catch(err){failures.push('釋放輸出鎖：'+err.message)}
+ const detail=e?.name==='QuotaExceededError'?'暫存空間不足（QuotaExceededError）：'+e.message:e.message;
+ const cleanupNote=failures.length?'；暫存清理未完成（'+failures.join('；')+'），可能仍占用空間':'';
+ throw new Error(phase+'｜圖層 '+layer+'｜通道 '+channel+'：'+detail+cleanupNote,{cause:e})
+ }finally{try{await composites?.cleanup?.()}finally{source.clear()}}
 }
 
 async function largeBatch(file,meta,target,root,progress,output=false,dpi=72,dry=false){

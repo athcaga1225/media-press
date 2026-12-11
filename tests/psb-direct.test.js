@@ -205,3 +205,13 @@ test('production PSB writes successfully with a simulated disk cap equal to the 
  const d=failingDisk(null,capacity);const out=await prod.directPSB(f,m,t,d,()=>{},72);assert.equal(out.result.size,capacity);assert.equal(d.files.size,1);await out.cleanup();assert.equal(d.files.size,0);
  const insufficient=failingDisk(null,capacity-1);await assert.rejects(prod.directPSB(f,m,t,insufficient,()=>{},72),/QuotaExceededError/);assert.equal(insufficient.files.size,0);
 });
+
+test('production PSB exposes partial-output cleanup failure without hiding quota error',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture(),m=await prod.analyze(f),d=failingDisk('write');
+ const previous=Uint8Array.of(1,2,3);d.files.set('previous.psb',previous);
+ const broken={...d,async getDirectoryHandle(){const dir=await d.getDirectoryHandle();return {...dir,async removeEntry(name){if(name.startsWith('direct-locked-'))throw new DOMException('Injected removal failure','NotAllowedError');return dir.removeEntry(name)}}}};
+ await withStorageEstimate({quota:1e9,usage:3},async()=>{
+  await assert.rejects(prod.directPSB(f,m,{width:4,height:4},broken,()=>{},72),e=>/QuotaExceededError/.test(e.message)&&/暫存清理未完成/.test(e.message)&&e.cause?.name==='QuotaExceededError');
+ });
+ assert.equal(d.aborted,1);assert.deepEqual(d.files.get('previous.psb'),previous);
+});

@@ -455,3 +455,7 @@ bcc7271 GIF 候選快取部署 48706970123 成功。本輪合併提交：MP4 實
 
 ### 2026-12-11 暫存清理失敗保護
 21277e9 Pages 48712127152 成功，48/48 Node tests 與 UI/OPFS Chromium smoke 通過；HD stress 48712127074 截至本輪查詢仍執行中，未取得完整數據。檢查 psd-ui.js 發現 release 原本先撤銷 URL 再清除 OPFS，若刪除失敗會讓仍存在的完成檔無法下載；clear 原本無條件抹掉錯誤。改為先 await cleanup 成功才撤銷 URL／結果，全部移除成功才清空訊息。Chromium 真實 OPFS 注入 NotAllowedError：單筆移除失敗應保留列、原 URL、暫存且可再次下載；全部清除失敗保留兩列及錯誤，解除注入再清除。此次不更動 PSD 壓縮引擎、影片編碼、CSS；新測試及部署待確認。仍未驗證實體磁碟耗盡、失敗輸出殘留、Photoshop、10GB PSB。
+
+
+### 2026-12-11 未完成輸出清理診斷
+8d28a50 的 Test and build 48712627373 已成功；Pages 48712627313 與 HD stress 48712127074 查詢時尚在執行。本批補正式 directPSB 失敗路徑：不再吞掉 abort/remove/lease release 失敗；原始 QuotaExceededError 與 cause 保留，額外提示暫存可能仍占用空間；lease===false 不刪除別的分頁持有的路徑；source.clear 以 finally 確保執行。新增注入 write quota + remove failure 的 production 單元測試。成功輸出格式、壓縮演算法、UI/CSS 未改。此處是失敗診斷而非保證清除所有殘留，真實硬碟耗盡尚未驗證。最新測試與部署待確認。
