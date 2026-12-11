@@ -117,7 +117,12 @@ try {
   await queuePage.addInitScript(()=>{
     const original=FileSystemFileHandle.prototype.createWritable;
     let jobs=0;
-    window.__quotaFault={enabled:true,failed:0};
+    window.__quotaFault={enabled:true,failed:0,cleanupFault:false,cleanupFailures:0};
+    const removeEntry=FileSystemDirectoryHandle.prototype.removeEntry;
+    FileSystemDirectoryHandle.prototype.removeEntry=async function(name,...args){
+      if(name.startsWith('direct-locked-')&&window.__quotaFault.cleanupFault){window.__quotaFault.cleanupFailures++;throw new DOMException('Injected cleanup failure','NotAllowedError')}
+      return removeEntry.call(this,name,...args);
+    };
     FileSystemFileHandle.prototype.createWritable=async function(...args){
       const writer=await original.apply(this,args);
       if(!this.name.startsWith('direct-locked-'))return writer;
@@ -190,6 +195,17 @@ try {
   const storedBytes=await queuePage.evaluate(async name=>{const dir=await (await navigator.storage.getDirectory()).getDirectoryHandle('media-press-lab');return Array.from(new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()));},originalOutput[0]);
   assert.deepEqual(downloadedBytes,Buffer.from(storedBytes),'retried download must match stored output bytes');
   assert.equal((await outputNames()).length,1,'download must retain output until removal');
+  await queuePage.evaluate(()=>{window.__quotaFault.cleanupFault=true});
+  await rows.nth(0).locator('[data-part="psd-remove"]').click();
+  await queuePage.waitForFunction(()=>document.querySelector('#psd-message').textContent.includes('暫存清理失敗')&&!document.querySelector('#psd-items [data-part="psd-remove"]').disabled);
+  assert.equal(await rows.count(),3);
+  assert.deepEqual(await outputNames(),originalOutput);
+  assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').getAttribute('href'),originalHref);
+  assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
+  const retained=queuePage.waitForEvent('download');
+  await rows.nth(0).locator('[data-part="psd-download"]').click();
+  assert.equal(await (await retained).failure(),null);
+  await queuePage.evaluate(()=>{window.__quotaFault.cleanupFault=false});
   await rows.nth(0).locator('[data-part="psd-remove"]').click();
   await queuePage.waitForFunction(()=>document.querySelectorAll('#psd-items .psd-document').length===2);
   assert.equal((await outputNames()).length,0);
@@ -197,6 +213,13 @@ try {
   await queuePage.locator('#psd-start').click();
   await queuePage.waitForFunction(()=>document.querySelectorAll('#psd-items .psd-complete').length===2&&!document.querySelector('#psd-clear').disabled);
   assert.equal((await outputNames()).length,2);
+  await queuePage.evaluate(()=>{window.__quotaFault.cleanupFault=true});
+  await queuePage.locator('#psd-clear').click();
+  await queuePage.waitForFunction(()=>!document.querySelector('#psd-clear').disabled&&document.querySelector('#psd-message').textContent.includes('暫存清理失敗'));
+  assert.equal(await rows.count(),2);
+  assert.equal((await outputNames()).length,2);
+  assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
+  await queuePage.evaluate(()=>{window.__quotaFault.cleanupFault=false});
   await queuePage.locator('#psd-clear').click();
   await queuePage.waitForFunction(()=>document.querySelector('#psd-count').textContent==='0');
   assert.equal((await outputNames()).length,0);
