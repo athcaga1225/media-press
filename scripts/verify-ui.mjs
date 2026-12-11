@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const port = 4173;
 const url = `http://127.0.0.1:${port}/media-press/`;
@@ -29,6 +32,7 @@ const modes = [
   ['psd', '#psd-start']
 ];
 let browser;
+const downloadPath=await mkdtemp(join(tmpdir(),'media-press-download-'));
 try {
   await ready();
   const indexResponse = await fetch(url);
@@ -40,7 +44,7 @@ try {
   const moduleText = await moduleResponse.text();
   process.stdout.write('Preview entry: ' + JSON.stringify({ scriptPath, status: moduleResponse.status, type: moduleType, bytes: moduleText.length }) + '\\n');
   if (!moduleResponse.ok || !moduleType.includes('javascript')) throw Error('Preview JS asset not served as JavaScript');
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, downloadsPath:downloadPath });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
     const page = await browser.newPage({ viewport });
     page.setDefaultTimeout(6000);
@@ -153,23 +157,29 @@ try {
     return names;
   });
   assert.equal((await outputNames()).length,1,'failed output must be removed');
-  // A canceled browser download must not revoke the app's OPFS output or URL.
+  // Deny a download using the browser's context-level policy, then restore
+  // Playwright's allowAndName policy (default would disable headless downloads).
   const originalOutput=await outputNames();
   const originalHref=await rows.nth(0).locator('[data-part="psd-download"]').getAttribute('href');
-  // Cancel at the browser layer, before the download completes, using Chromium CDP.
-  const session=await queuePage.context().newCDPSession(queuePage);
-  await session.send('Page.setDownloadBehavior',{behavior:'deny'});
+  const pageSession=await queuePage.context().newCDPSession(queuePage);
+  const {targetInfo}=await pageSession.send('Target.getTargetInfo');
+  await pageSession.detach();
+  const session=await browser.newBrowserCDPSession();
+  const browserContextId=targetInfo.browserContextId;
+  assert.ok(browserContextId);
+  await session.send('Browser.setDownloadBehavior',{behavior:'deny',browserContextId,eventsEnabled:true});
   try {
+    const canceled=queuePage.waitForEvent('download');
     await rows.nth(0).locator('[data-part="psd-download"]').click();
-    // Page.setDownloadBehavior denies the download without changing the app state.
+    const denied=await canceled;
+    assert.ok(await denied.failure(),'denied download must actually fail');
     assert.deepEqual(await outputNames(),originalOutput);
     assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').getAttribute('href'),originalHref);
     assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
   } finally {
-    await session.send('Page.setDownloadBehavior',{behavior:'default'});
+    await session.send('Browser.setDownloadBehavior',{behavior:'allowAndName',browserContextId,downloadPath,eventsEnabled:true});
     await session.detach();
   }
-  // Playwright's browser context allows downloads; retry and verify actual bytes below.
   const downloaded=queuePage.waitForEvent('download');
   await rows.nth(0).locator('[data-part="psd-download"]').click();
   const download=await downloaded;
@@ -194,6 +204,7 @@ try {
   process.stdout.write('Browser smoke: all four modes, fixed CTA, PSD units, help and viewport checks passed.\\n');
 } finally {
   await browser?.close();
+  await rm(downloadPath,{recursive:true,force:true});
   server.kill('SIGTERM');
   server.stdout.destroy();
   server.stderr.destroy();
