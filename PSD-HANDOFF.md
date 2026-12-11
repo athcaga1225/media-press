@@ -435,3 +435,7 @@ PRESS 與小一點使用 flex 垂直置中、統一行高1，英文光學微調�
 
 ### 2026-12-11 WebP 候選記憶體優化
 確認 b175dc5 部署 48704598192 成功，43/43 Node tests 及 Chromium UI/OPFS 整合通過。db87420 新增 boundedCandidateCache：離散品質重複查詢僅保留容量數字，完整 payload 只保留最小和最高合格候選；7a22f71 正式 WebP 品質搜尋採用，維持原先品質取整、搜尋順序、無損優先及編碼參數，不改 UI 或 PSD。a70c9f8 新增兩項單元測試，比對完整 cache 的搜尋結果、編碼次數、非單調容量與重複品質查詢，確認淘汰 payload 不必保留。此優化僅減少 JS Blob 參照，不保證立即 GC 或 WASM 記憶體下降；實際影片效能基準未完成，不宣稱速度提升。GIF/MP4 核心未改。最新 CI/部署待確認，交付附正式站及部署網址。
+
+
+### 2026-12-11 GIF 候選記憶體優化
+184bdb1 WebP 優化的 Test and build 與 Pages 48705934740 均成功。9a3ad04e5c734e9726ae3b04941e3aaa3825b136 將 GIF 各原始色彩方案的 lossy/palette 搜尋改為各自 boundedCandidateCache，唯一重疊的 (256,0) lossless 候選明確共用；保留原來搜尋次序、品質選擇、像素比較及尺寸/播放時間驗證。66b45bbefce1e87a1ca74e6ab02f179c18f2015e 新增模擬與共享完整 cache 比對，涵蓋達標、未達標及 Infinity；驗證最終候選與編碼呼叫相同。未改正式 UI、CSS、PSD、MP4；實際記憶體峰值及影片耗時仍未量測。最新 CI/部署待確認，交付附正式站及部署網址。
