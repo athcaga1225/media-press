@@ -196,7 +196,7 @@ export async function processMedia(file, output, target, signal, report, { level
       report(format === 'png' ? '正在最佳化 PNG，保留原始像素與透明度…' : '正在壓縮圖片，保留原始尺寸與動畫時間…');
       result = await encode(format === 'png' ? -1 : quality * 100, 1);
       if (format === 'png') result.lossless = true;
-    } else if (format === 'webp' && ['mp4','mov'].includes(extension) && (webpStrategy==='fast' || (webpStrategy!=='legacy' && useFastVideoWebp(extension,file.size,target)))) {
+    } else if (format === 'webp' && ['mp4','mov'].includes(extension) && (webpStrategy==='fast' || (webpStrategy!=='legacy' && useFastVideoWebp(extension,target)))) {
       result = await searchVideoWebp(encode,target);
     } else if (format === 'webp') {
       // Graphics can be smaller in true lossless mode than in high-quality lossy

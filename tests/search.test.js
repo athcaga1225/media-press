@@ -80,10 +80,14 @@ test('MP4 floor bitrate avoids redundant full encodings',async()=>{
  assert.equal(calls,1);assert.equal(result.met,false);assert.equal(result.blob,'1000/0');
 });
 
-test('fast WebP strategy is restricted to tight video targets',()=>{
- assert.equal(useFastVideoWebp('mp4',40000000,400000),true);
- assert.equal(useFastVideoWebp('mov',40000000,1000000),true);
- for(const [ext,bytes,target] of [['webp',40000000,400000],['gif',40000000,400000],['mp4',400000,400000],['mp4',40000000,2000000],['mp4',40000000,null]])assert.equal(useFastVideoWebp(ext,bytes,target),false);
+test('fast WebP strategy applies to all specified-size MP4 and MOV conversions',()=>{
+ for(const sourceBytes of [136412,400000,1043304,1800000,40000000]){
+  for(const target of [1000,400000,1000000,2000000,100000000]){
+   for(const ext of ['mp4','mov'])assert.equal(useFastVideoWebp(ext,target),true,ext+' '+sourceBytes+' → '+target);
+  }
+ }
+ for(const ext of ['gif','webp','png','jpg'])assert.equal(useFastVideoWebp(ext,400000),false);
+ for(const target of [null,undefined,NaN,Infinity,0,-1])assert.equal(useFastVideoWebp('mp4',target),false);
 });
 test('fast WebP keeps true lossless when a low-effort or near-cap precise candidate fits',async()=>{
  for(const near of [false,true]){

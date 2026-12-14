@@ -56,14 +56,13 @@ export function mp4Rates(target,duration,quality,hasAudio){
   return {videoRate:Math.max(1000,Math.floor(budget-audioRate)),audioRate};
 }
 
-// Tight video-to-WebP targets: use cheaper full-animation probes to locate
+// Video-to-WebP targets: use cheaper full-animation probes to locate
 // the quality interval, then refine with the original high-effort encoder.
 // Only measured complete files can be returned; no scaling or frame dropping.
 // Like the existing binary search, refinement assumes approximate monotonicity
 // of quality and bytes. The quick lossless estimate is a heuristic, not a proof.
-export function useFastVideoWebp(extension,sourceBytes,target){
-  return ['mp4','mov'].includes(extension) && target!==null &&
-    target<=1000000 && target<=sourceBytes*.1;
+export function useFastVideoWebp(extension,target){
+  return ['mp4','mov'].includes(extension) && Number.isFinite(target) && target>0;
 }
 export async function searchVideoWebp(encode,target){
   let attempts=0,smallest=null,quickBest=null,fineBest=null;
