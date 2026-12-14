@@ -106,6 +106,24 @@ try {
       const heights = baseline.map(entry => entry.y);
       assert.ok(Math.max(...heights) - Math.min(...heights) < 3, 'CTA positions differ across modes: ' + JSON.stringify(baseline));
     }
+    // Exercise the real large-file notice without allocating a 300 MB fixture.
+    await page.locator('#convert-tab').click();
+    const dropBefore=await bounds(page,'#dropzone'),ctaBefore=await bounds(page,'#start');
+    await page.evaluate(()=>{
+      const file=new File([new Uint8Array(16)],'large.mov',{type:'video/quicktime'});
+      Object.defineProperty(file,'size',{value:306640000});
+      const dt=new DataTransfer();dt.items.add(file);
+      document.querySelector('#dropzone').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+    });
+    assert.match(await page.locator('#file-feedback').textContent(),/超過 100 MB/);
+    const dropAfter=await bounds(page,'#dropzone'),feedback=await bounds(page,'#file-feedback'),heading=await bounds(page,'.workspace>.work-area .queue-heading'),upload=await bounds(page,'#dropzone .upload-icon'),ctaAfter=await bounds(page,'#start');
+    assert.ok(Math.abs(dropBefore.height-dropAfter.height)<2,'large notice changed upload area height');
+    assert.ok(upload.y>=dropAfter.y&&upload.y+upload.height<=dropAfter.y+dropAfter.height,'upload icon escaped dropzone');
+    assert.ok(feedback.y>=dropAfter.y+dropAfter.height-1,'notice overlaps dropzone');
+    assert.ok(feedback.y+feedback.height<=heading.y+1,'notice overlaps queue heading');
+    if(viewport.width>720)assert.ok(Math.abs(ctaAfter.y-ctaBefore.y)<3,'large notice moved desktop CTA');
+    await page.locator('#clear').click();
+    assert.equal(await page.locator('#file-feedback').isVisible(),false);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(overflow <= 2, `Horizontal page overflow ${overflow}px at ${viewport.width}x${viewport.height}`);
     assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
@@ -158,6 +176,7 @@ try {
   await queuePage.waitForFunction(()=>document.querySelector('#psd-message').textContent.includes('已暫停佇列')&&!document.querySelector('#psd-start').disabled);
   const rows=queuePage.locator('#psd-items .psd-document');
   assert.equal(await rows.count(),3);
+  assert.match(await rows.nth(0).locator('[data-part="psd-result-time"]').textContent(),/秒/);
   assert.equal(await rows.nth(0).locator('[data-part="psd-download"]').isVisible(),true);
   assert.match(await rows.nth(1).locator('[data-part="psd-source-info"]').textContent(),/QuotaExceededError/);
   assert.match(await rows.nth(2).locator('[data-part="psd-source-info"]').textContent(),/等待處理/);

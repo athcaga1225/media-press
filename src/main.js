@@ -15,7 +15,7 @@ const modeFiles = new Map();const modeSettings = new Map();let activeItem=null,r
 const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output'];
 const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
 const restoreMode=()=>{let saved=modeSettings.get(mode);if(!saved)return;for(const [id,v] of Object.entries(saved.values))$('#'+id).value=v;for(const n of document.querySelectorAll('[name="compression-method"]'))n.checked=n.value===saved.method;updatePresets()};
-const elapsedText=ms=>{let sec=Math.max(0,Math.floor(ms/1000));return (sec>=60?Math.floor(sec/60)+' 分 ':'')+sec%60+' 秒'};
+import {elapsedText} from './elapsed.js';
 const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
 const unrestricted = () => mode === 'compress' && document.querySelector('[name="compression-method"]:checked').value === 'auto';
 const acceptedExtensions = () => unrestricted() ? extensions.compress.filter(e => e !== 'mp4') : extensions[mode];
@@ -113,13 +113,14 @@ function render() {
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = `${formatBytes(item.file.size)} · ${item.file.name.split('.').pop().toUpperCase()}`;
     const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.processing ? '處理中…' : item.status || '等待處理'; status.dataset.id = item.id;
     if(item.result){
-      const r=item.result, reduction=Math.round((1-r.size/item.file.size)*100);
+      const r=item.result, reduction=Math.round((1-r.size/item.file.size)*1000)/10;
       const compactBytes=n=>{const [v,u]=formatBytes(n).split(' ');return Number.isFinite(+v)?Number(v).toString()+' '+u:formatBytes(n)};
       const pill=document.createElement('span');pill.className='result-pill '+(r.converted||r.unbounded||r.met?'success':'warning');pill.textContent=r.converted?'已轉檔':r.unbounded?(r.unchanged?'保留原檔':'已壓縮'):r.met?'已達標':'未達標';
       const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
       status.className='file-status compact-result';status.replaceChildren(pill,metrics);status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
     }else body.append(name,meta,status);
+    if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement('p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);body.append(time);}
     if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);area.append(progress,time);body.append(area); }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
@@ -176,7 +177,7 @@ $('#settings-form').onsubmit = async e => {
     for (const item of files) {
       if (signal.aborted) break;
       if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
-      activeItem=item;item.started=performance.now();item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
+      activeItem=item;item.started=performance.now();item.elapsedMs=null;item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
         const report = text => { item.status = text; }; // Keep encoder diagnostics internal; show only the stable processing state.
         const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value });
@@ -188,7 +189,7 @@ $('#settings-form').onsubmit = async e => {
       } catch (error) {
         item.error = !signal.aborted;
         item.status = signal.aborted ? '已停止處理，可重新開始。' : error.message || '無法完成處理。請重新選擇檔案，或改用較小的檔案再試。';
-      } finally { item.processing = false;activeItem=null;if(removeAfterStop===item){release(item);files=files.filter(f=>f!==item);removeAfterStop=null}render(); }
+      } finally { item.elapsedMs=performance.now()-item.started;item.processing = false;activeItem=null;if(removeAfterStop===item){release(item);files=files.filter(f=>f!==item);removeAfterStop=null}render(); }
     }
     if(signal.aborted)message('已停止處理。已完成的檔案仍可下載。');
     if (!signal.aborted) message('');
