@@ -590,3 +590,8 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
   .intro h1,.intro h1 span{letter-spacing:0}
 }
 
+
+/* The feedback is a sibling of the fixed-height dropzone, not a horizontal flex item. */
+.workspace .workspace-body:has(> .file-feedback:not([hidden])){flex-direction:column;max-height:none;overflow:visible}
+.workspace .workspace-body:has(> .file-feedback:not([hidden]))> .dropzone{flex-shrink:0}
+.workspace .workspace-body> .file-feedback{flex:0 0 auto;min-width:0}

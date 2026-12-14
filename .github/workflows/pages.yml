@@ -33,7 +33,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify UI layout and interactions
         run: timeout --signal=TERM 90s node scripts/verify-ui.mjs
-      # Revalidate pending Level 4 engine on this UI release as well.
+      # Revalidate pending Level 4 engine until the release quality gate passes.
       - name: Verify tight WebP speed and sampled quality
         env:
           BEFORE: ${{ github.event.before }}

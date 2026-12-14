@@ -119,7 +119,7 @@ try {
     const dropAfter=await bounds(page,'#dropzone'),feedback=await bounds(page,'#file-feedback'),heading=await bounds(page,'.workspace>.work-area .queue-heading'),upload=await bounds(page,'#dropzone .upload-icon'),ctaAfter=await bounds(page,'#start');
     assert.ok(Math.abs(dropBefore.height-dropAfter.height)<2,'large notice changed upload area height');
     assert.ok(upload.y>=dropAfter.y&&upload.y+upload.height<=dropAfter.y+dropAfter.height,'upload icon escaped dropzone');
-    assert.ok(feedback.y>=dropAfter.y+dropAfter.height-1,'notice overlaps dropzone');
+    assert.ok(feedback.y>=dropAfter.y+dropAfter.height-1,'notice overlaps dropzone '+JSON.stringify({viewport,dropAfter,feedback}));
     assert.ok(feedback.y+feedback.height<=heading.y+1,'notice overlaps queue heading');
     if(viewport.width>720)assert.ok(Math.abs(ctaAfter.y-ctaBefore.y)<3,'large notice moved desktop CTA');
     await page.locator('#clear').click();

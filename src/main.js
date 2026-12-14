@@ -119,9 +119,9 @@ function render() {
       const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
       status.className='file-status compact-result';status.replaceChildren(pill,metrics);status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
-    }else body.append(name,meta,status);
+    }else {body.append(name,meta);if(!item.processing)body.append(status);}
     if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement('p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);body.append(time);}
-    if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);area.append(progress,time);body.append(area); }
+    if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);const line=document.createElement('div');line.className='media-progress-line';line.append(status,time);area.append(line,progress);body.append(area); }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
       const download = document.createElement('a'); download.className = 'download'; download.href = item.resultUrl;

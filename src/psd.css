@@ -93,3 +93,7 @@
   .workspace .queue .psd-row-actions{margin-left:46px;justify-content:flex-end;flex:1 1 auto}
   .workspace .queue [data-part="psd-result"]{margin-left:46px}
 }
+
+.workspace .queue .media-progress-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:6px}
+.workspace .queue .media-progress-line .media-elapsed{margin:0;white-space:nowrap}
+.workspace .queue .media-progress-line .file-status{margin:0;line-height:1.5}
