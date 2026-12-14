@@ -595,3 +595,16 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .workspace-body:has(> .file-feedback:not([hidden])){flex-direction:column;max-height:none;overflow:visible}
 .workspace .workspace-body:has(> .file-feedback:not([hidden]))> .dropzone{flex-shrink:0}
 .workspace .workspace-body> .file-feedback{flex:0 0 auto;min-width:0}
+
+/* Overlay, not another settings row. Preserve the existing CTA track. */
+.workspace .settings #output-field{position:relative}
+.workspace .settings #output-label{justify-content:space-between}
+#webp-quality-trigger,#webp-quality-reset{border:0;background:none;color:var(--blue);padding:0;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+#webp-quality-trigger[hidden],#webp-quality-panel[hidden]{display:none}
+.workspace .settings .webp-quality-panel{position:absolute;z-index:30;top:28px;right:0;left:0;box-sizing:border-box;background:#fff;border:1px solid #e3e0da;border-radius:10px;box-shadow:0 8px 24px #29283b20;padding:14px;display:grid;gap:12px;font-size:12px}
+.webp-quality-title,.webp-quality-scale{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.webp-quality-title strong{font-size:14px}
+#webp-quality-value{font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums}
+#webp-quality-range{width:100%;margin:0;accent-color:var(--blue)}
+.webp-quality-scale,.webp-quality-panel p{color:var(--muted);font-size:12px;line-height:1.5;margin:0}
+#webp-quality-done{border:0;border-radius:6px;background:var(--blue);color:white;padding:8px;cursor:pointer}
