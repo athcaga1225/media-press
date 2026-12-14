@@ -64,7 +64,7 @@ export function mp4Rates(target,duration,quality,hasAudio){
 export function useFastVideoWebp(extension,target){
   return ['mp4','mov'].includes(extension) && Number.isFinite(target) && target>0;
 }
-export async function searchVideoWebp(encode,target){
+export async function searchVideoWebp(encode,target,{fineEffort=6,quickIterations=5,earlyFill=1,maxFineAttempts=Infinity}={}){
   let attempts=0,smallest=null,quickBest=null,fineBest=null;
   const probe=async(q,effort)=>{
     const r={...await encode(q,++attempts,effort),quality:q,compressionLevel:effort};
@@ -92,7 +92,7 @@ export async function searchVideoWebp(encode,target){
   if(low.size<=target){
     let lo=0,hi=101;
     // Five inexpensive probes yield a narrow initial quality interval.
-    for(let i=0;i<5&&hi-lo>1;i++){
+    for(let i=0;i<quickIterations&&hi-lo>1;i++){
       const q=Math.floor((lo+hi)/2),r=await quick(q);
       if(r.size<=target)lo=q;else hi=q;
     }
@@ -101,12 +101,13 @@ export async function searchVideoWebp(encode,target){
   const fineSeen=new Map();
   const fine=async q=>{
     if(fineSeen.has(q))return fineSeen.get(q);
-    const r=await probe(q,6);
+    const r=await probe(q,fineEffort);
     if(r.size<=target&&(!fineBest||q>fineBest.quality))fineBest=r;
     // Retain only metadata for non-winning fine probes.
     fineSeen.set(q,r.size);
     return r.size;
   };
+  const sufficient=()=>fineBest && (fineBest.quality===100 || (earlyFill<1 && fineBest.size>=target*earlyFill) || fineSeen.size>=maxFineAttempts);
   // The high-effort final result is selected using actual encoded bytes,
   // not the low-effort size estimate. First check neighboring qualities,
   // then expand the interval only if the cheap estimate is inaccurate.
@@ -114,7 +115,7 @@ export async function searchVideoWebp(encode,target){
   let lo=-1,hi=101;
   if(await fine(guess)<=target){
     lo=guess;
-    for(let step=1;lo<100&&hi===101;step=step*2+1){
+    for(let step=1;lo<100&&hi===101&&!sufficient();step=step*2+1){
       const q=Math.min(100,guess+step);
       if(await fine(q)<=target)lo=q;else hi=q;
     }
@@ -126,7 +127,7 @@ export async function searchVideoWebp(encode,target){
     }
   }
   if(lo>=0){
-    while(hi-lo>1&&lo<100){
+    while(hi-lo>1&&lo<100&&!sufficient()){
       const q=Math.floor((lo+hi)/2);
       if(await fine(q)<=target)lo=q;else hi=q;
     }

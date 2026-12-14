@@ -121,3 +121,13 @@ test('fast WebP preserves a fitting cheap candidate when precise endpoints canno
  const r=await searchVideoWebp(async(q,a,effort)=>({size:q<0?10000:effort===6?2000:500+q*10,blob:q+'/'+effort}),1000);
  assert.equal(r.met,true);assert.ok(r.size<=1000);assert.equal(r.compressionLevel,2);
 });
+
+test('experimental WebP effort and early finish preserve measured cap and limit refinement after a fit',async()=>{
+ const calls=[];
+ const r=await searchVideoWebp(async(q,a,effort)=>{calls.push([q,effort]);return {size:q<0?10000:300+q*10,blob:q+'/'+effort}},1000,{fineEffort:4,quickIterations:4,earlyFill:.94,maxFineAttempts:3});
+ assert.equal(r.met,true);assert.ok(r.size<=1000);assert.equal(r.compressionLevel,4);assert.ok(r.size>=940);assert.ok(calls.filter(([q,l])=>q>=0&&l===4).length<=3);
+});
+test('experimental WebP refinement does not stop before finding a fit',async()=>{
+ const r=await searchVideoWebp(async(q,a,effort)=>({size:q<0?10000:effort===4?500+q*20:300+q*5,blob:q+'/'+effort}),1000,{fineEffort:4,quickIterations:4,earlyFill:.94,maxFineAttempts:3});
+ assert.equal(r.met,true);assert.equal(r.compressionLevel,4);assert.ok(r.size<=1000);
+});
