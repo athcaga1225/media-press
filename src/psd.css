@@ -6,7 +6,7 @@
 .workspace .queue .shared-progress::-webkit-progress-value{background:var(--blue);border-radius:99px;transition:width .2s linear}
 .workspace .queue .shared-progress::-moz-progress-bar{background:var(--blue);border-radius:99px}
 .psd-progress-top,.psd-progress-time{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:1.5;color:var(--muted)}
-.psd-progress-top{margin-bottom:8px}
+.psd-progress-top{margin-top:6px;margin-bottom:0}
 .psd-progress-top strong{flex:none;color:var(--blue);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .psd-progress-time{margin-top:8px;font-variant-numeric:tabular-nums}
 .psd-document-head>div:nth-child(2){flex:1;min-width:0;overflow:hidden}
@@ -94,6 +94,6 @@
   .workspace .queue [data-part="psd-result"]{margin-left:46px}
 }
 
-.workspace .queue .media-progress-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:6px}
+.workspace .queue .media-progress-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-top:6px;margin-bottom:0}
 .workspace .queue .media-progress-line .media-elapsed{margin:0;white-space:nowrap}
 .workspace .queue .media-progress-line .file-status{margin:0;line-height:1.5}
