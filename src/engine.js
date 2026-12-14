@@ -197,7 +197,7 @@ export async function processMedia(file, output, target, signal, report, { level
       result = await encode(format === 'png' ? -1 : quality * 100, 1);
       if (format === 'png') result.lossless = true;
     } else if (format === 'webp' && ['mp4','mov'].includes(extension) && (webpStrategy==='fast' || (webpStrategy!=='legacy' && useFastVideoWebp(extension,target)))) {
-      result = await searchVideoWebp(encode,target,webpStrategy==='fast'?{}:{fineEffort:4,quickIterations:4,earlyFill:.94,maxFineAttempts:3});
+      result = await searchVideoWebp(encode,target,webpStrategy==='fast'?{}:webpStrategy==='economy'?{fineEffort:4,quickIterations:4,earlyFill:.94,maxFineAttempts:3}:{fineEffort:4,quickIterations:5});
     } else if (format === 'webp') {
       // Graphics can be smaller in true lossless mode than in high-quality lossy
       // mode. Never force them through lossy encoding if lossless already fits.
