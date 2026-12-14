@@ -121,7 +121,7 @@ function render() {
       const compactBytes=n=>{const [v,u]=formatBytes(n).split(' ');return Number.isFinite(+v)?Number(v).toString()+' '+u:formatBytes(n)};
       const pill=document.createElement('span');pill.className='result-pill '+(r.converted||r.unbounded||r.met?'success':'warning');pill.textContent=r.converted?'已轉檔':r.unbounded?(r.unchanged?'保留原檔':'已壓縮'):r.met?'已達標':'未達標';
       const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
-      status.className='file-status compact-result';status.replaceChildren(pill,metrics);status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
+      status.className='file-status compact-result';status.replaceChildren(pill,...(mode==='convert'?[]:[metrics]));status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
     }else {body.append(name,meta);if(!item.processing)body.append(status);}
     if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement('p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);body.append(time);}
@@ -140,17 +140,15 @@ function render() {
 }
 function addFiles(incoming) {
   if (busy) return;
-  const errors = []; let addedLarge = 0;
+  const errors = [];
   for (let file of incoming) {
     const extension = file.name.split('.').pop().toLowerCase();
     if (!acceptedExtensions().includes(extension)) { errors.push(`${file.name}：${unrestricted() ? '不指定大小僅支援圖片，影片請使用「指定大小」。' : '此模式不支援這個格式，請切換上方模式或選擇支援的檔案。'}`); continue; }
     const error = inputError(file, mode); if (error) { errors.push(`${file.name}：${error}`); continue; }
     if (mode === 'svg') file = new File([file], file.name, { type: 'image/svg+xml' });
-    if (isVideoFile(file.name) && file.size > LARGE_VIDEO) addedLarge++;
     files.push({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
   }
-  const notice = addedLarge ? `已加入 ${addedLarge} 個超過 100 MB 的影片。處理時間取決於片長與解析度，建議使用電腦版 Chrome 或 Edge。` : '';
-  fileFeedback([notice, ...errors].filter(Boolean).join(' '), errors.length > 0); message(''); render(); $('#file-input').value = '';
+  fileFeedback(errors.join(' '), errors.length > 0); message(''); render(); $('#file-input').value = '';
 }
 $('#choose').onclick = () => $('#file-input').click();
 $('#file-input').onchange = e => addFiles(e.target.files);
@@ -189,7 +187,7 @@ $('#settings-form').onsubmit = async e => {
         if (signal.aborted) throw new DOMException('已停止', 'AbortError');
         item.result = result; item.resultUrl = URL.createObjectURL(result.blob);
         const reduction = Math.round((1 - result.size / item.file.size) * 100);
-        item.status = result.converted ? `已轉檔 · ${result.width} × ${result.height} px · ${formatBytes(result.size)} · PNG` : result.unbounded ? `${result.unchanged ? '保留原檔，未找到更小的結果' : '已壓縮'} · ${formatBytes(result.size)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.lossless ? ' · 無損編碼' : ''}` : `${result.met ? '已達標' : '未達標'} · ${formatBytes(result.size)} / 目標 ${formatBytes(target)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.unchanged ? ' · 保留原檔' : ''}${result.lossless ? ' · 無損編碼' : ''}${!result.met ? '。仍超過目標大小，可下載本次最小的處理結果。' : ''}`;
+        item.status = mode==='convert' ? `${result.met?'已達標':'未達標'}${!result.met?'。仍超過目標大小，可下載本次最小的處理結果。':''}` : result.converted ? `已轉檔 · ${result.width} × ${result.height} px · ${formatBytes(result.size)} · PNG` : result.unbounded ? `${result.unchanged ? '保留原檔，未找到更小的結果' : '已壓縮'} · ${formatBytes(result.size)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.lossless ? ' · 無損編碼' : ''}` : `${result.met ? '已達標' : '未達標'} · ${formatBytes(result.size)} / 目標 ${formatBytes(target)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.unchanged ? ' · 保留原檔' : ''}${result.lossless ? ' · 無損編碼' : ''}${!result.met ? '。仍超過目標大小，可下載本次最小的處理結果。' : ''}`;
         completed++;
       } catch (error) {
         item.error = !signal.aborted;
