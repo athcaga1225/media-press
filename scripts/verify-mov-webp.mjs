@@ -39,7 +39,7 @@ try{
    window.reference=from64(reference);
   },{bytes:data.toString('base64'),name:c.name+'.'+c.extension,reference:raw.toString('base64')});
   const row={case:c.name,sourceBytes:data.length,target:400000};
-  for(const strategy of ['auto','economy']){
+  for(const strategy of ['fast','auto']){
    const r=await page.evaluate(async({strategy,w,h,frames,alpha})=>{
     const start=performance.now(),passes=[];
     let out;
@@ -72,12 +72,13 @@ try{
    assert.equal(r.width,w);assert.equal(r.height,h);assert.equal(r.frames,fps*seconds);assert.ok(Math.abs(r.durationMs-seconds*1000)<=100);assert.equal(r.met,r.bytes<=row.target);
    if(c.alpha){assert.ok(r.transparent>0&&r.semi>0,'transparent or semi-transparent pixels lost');assert.ok(r.alphaMse<16,'alpha distortion '+r.alphaMse)}
    else assert.equal(r.transparent+r.semi,0);
-   row[strategy]=r;console.log('MOV WebP QA '+JSON.stringify({case:c.name,sourceBytes:data.length,...r}));
+   row[strategy==='fast'?'auto':'economy']=r;console.log('MOV WebP QA '+JSON.stringify({case:c.name,sourceBytes:data.length,...r}));
   }
   row.qualityGate=(!row.auto.met||row.economy.met)&&row.economy.rgbMse<=row.auto.rgbMse*1.05+.01&&(!row.auto.lossless||row.economy.lossless)&&row.economy.alphaMse<=row.auto.alphaMse*1.05+.01;
   row.speedRatio=row.auto.encodeMs/row.economy.encodeMs;
   results.push(row);console.log('MOV comparison '+JSON.stringify({case:c.name,qualityGate:row.qualityGate,speedRatio:row.speedRatio}));
  }
  console.log('MOV benchmark summary '+JSON.stringify(results));
- // Experimental quality failures are reported, not hidden or deployed.
+ assert.ok(results.every(r=>r.qualityGate),'MOV quality regression: '+JSON.stringify(results.filter(r=>!r.qualityGate)));
+ assert.ok(results.every(r=>r.economy.lossless||r.economy.effort!==6),'Production Level 4 route not selected');
 }finally{await browser?.close();server.kill('SIGTERM');await rm(dir,{recursive:true,force:true})}
