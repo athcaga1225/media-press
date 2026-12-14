@@ -2,13 +2,13 @@ import './style.css';
 import './settings.css';
 import './psd.css';
 import {psdBusy} from './psd-ui.js';
-import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download } from 'lucide';
+import { createIcons, Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download, ZoomIn } from 'lucide';
 import { processMedia, stopEngine } from './engine.js';
 import { formatBytes, targetBytes } from './search.js';
 import { convertSvg, loadSvgUrl } from './svg.js';
 import { resultFilename, createResultZip } from './archive.js';
 import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
-const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download };
+const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download, ZoomIn };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
 let manualWebp=false;
@@ -134,7 +134,27 @@ function render() {
     if(item.processing){const stop=document.createElement('button');stop.type='button';stop.className='text-button row-stop';stop.textContent=controller?.signal.aborted?'停止中…':'停止處理';stop.disabled=controller?.signal.aborted;stop.onclick=()=>$('#cancel').click();actions.append(stop)}
     const remove = document.createElement('button'); remove.className = 'icon-button'; remove.type = 'button'; remove.setAttribute('aria-label', '移除 ' + item.file.name); remove.disabled = busy&&!item.processing || removeAfterStop===item; remove.append(icon('x'));
     remove.onclick = () => { if(item.processing){removeAfterStop=item;$('#cancel').click();render();return}if(busy)return;release(item);files=files.filter(f=>f!==item);render(); };
-    actions.append(remove); row.append(thumb, body, actions); queue.append(row);
+    let thumbnail=thumb;
+    if(item.result?.blob && item.resultUrl && !item.processing && !item.error){
+      const type=item.result.blob.type;
+      if(type.startsWith('image/')||type.startsWith('video/')){
+        const preview=document.createElement('a');
+        preview.className='result-preview';
+        preview.href=item.resultUrl;
+        preview.target='_blank';
+        preview.rel='noopener noreferrer';
+        preview.title='預覽檔案';
+        preview.setAttribute('aria-label','預覽 '+resultFilename(item)+'（在新分頁開啟）');
+        // Keep the original thumbnail static; the linked Blob is the actual output.
+        const overlay=document.createElement('span');
+        overlay.className='preview-overlay';
+        overlay.setAttribute('aria-hidden','true');
+        overlay.append(icon('zoom-in'));
+        preview.append(thumb,overlay);
+        thumbnail=preview;
+      }
+    }
+    actions.append(remove); row.append(thumbnail, body, actions); queue.append(row);
   }
   sync(); refreshIcons(); queue.scrollTop=scrollTop;
 }

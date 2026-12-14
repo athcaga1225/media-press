@@ -148,6 +148,32 @@ try {
     assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
     await page.close();
   }
+  // Native preview opens the actual output Blob, not the original input.
+  const previewPage=await browser.newPage({viewport:{width:1440,height:900}});
+  await previewPage.goto(url,{waitUntil:'load'});
+  await previewPage.waitForFunction(()=>Boolean(document.querySelector('#dropzone .upload-icon svg')));
+  await previewPage.locator('#svg-tab').click();
+  await previewPage.locator('#file-input').setInputFiles({name:'preview.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="48"><rect width="32" height="48" fill="red"/></svg>')});
+  assert.equal(await previewPage.locator('.result-preview').count(),0);
+  await previewPage.locator('#start').click();
+  const previewLink=previewPage.locator('.result-preview');
+  await previewLink.waitFor();
+  const href=await previewLink.getAttribute('href');
+  assert.ok(href.startsWith('blob:'));
+  assert.equal(href,await previewPage.locator('.file-row .download').getAttribute('href'));
+  assert.equal(await previewLink.getAttribute('target'),'_blank');
+  await previewLink.hover();
+  await previewPage.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.preview-overlay')).opacity)>.9);
+  assert.equal(await previewLink.locator('.preview-overlay svg').count(),1);
+  const popupPromise=previewPage.waitForEvent('popup');
+  await previewLink.click();
+  const popup=await popupPromise;
+  await popup.waitForLoadState('load');
+  assert.equal(popup.url(),href);
+  await popup.close();
+  await previewPage.locator('#clear').click();
+  assert.equal(await previewPage.locator('.result-preview').count(),0);
+  await previewPage.close();
   // Real Chromium OPFS with a deliberate write failure on the second queued file.
   const queuePage = await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
   queuePage.setDefaultTimeout(15000);
