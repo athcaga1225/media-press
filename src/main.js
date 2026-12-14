@@ -120,7 +120,7 @@ function render() {
       status.className='file-status compact-result';status.replaceChildren(pill,...(mode==='convert'?[]:[metrics]));status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
     }else {body.append(name,meta);if(!item.processing)body.append(status);}
-    if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement('p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);body.append(time);}
+    if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement(mode==='convert'&&item.result?'span':'p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);if(mode==='convert'&&item.result){time.classList.add('inline-result-time');status.classList.add('convert-result');status.append(time);}else body.append(time);}
     if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);const line=document.createElement('div');line.className='media-progress-line';line.append(status,time);area.append(progress,line);body.append(area); }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
