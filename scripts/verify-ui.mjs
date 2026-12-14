@@ -114,18 +114,8 @@ try {
     await page.locator('[data-size="400"]').click();
     assert.equal(await page.locator('#target').inputValue(),'400');
     assert.equal(await page.locator('#unit').inputValue(),'1000');
-    const qualityCTA=await bounds(page,'#start');
-    await page.locator('#webp-quality-trigger').click();
-    assert.equal(await page.locator('#webp-quality-panel').isVisible(),true);
-    await page.locator('[name="webp-quality-mode"][value="manual"] + span').click();
-    await page.locator('#webp-quality-range').fill('45');
-    assert.equal(await page.locator('#webp-quality-value').textContent(),'45');
-    const openCTA=await bounds(page,'#start');
-    assert.ok(Math.abs(qualityCTA.y-openCTA.y)<2&&Math.abs(qualityCTA.x-openCTA.x)<2,'quality overlay moved CTA');
-    await page.locator('#webp-quality-done').click();
-    assert.equal(await page.locator('#webp-quality-panel').isVisible(),false);
+    assert.equal(await page.locator("#webp-quality-trigger,#webp-quality-panel").count(),0,"manual WebP quality must not appear");
     await page.locator('[name="video-output"][value="gif"] + span').click();
-    assert.equal(await page.locator('#webp-quality-trigger').isVisible(),false);
     await page.locator('[name="video-output"][value="webp"] + span').click();
     const dropBefore=await bounds(page,'#dropzone'),ctaBefore=await bounds(page,'#start');
     await page.evaluate(()=>{

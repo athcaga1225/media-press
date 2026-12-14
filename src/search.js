@@ -64,8 +64,7 @@ export function mp4Rates(target,duration,quality,hasAudio){
 export function useFastVideoWebp(extension,target){
   return ['mp4','mov'].includes(extension) && Number.isFinite(target) && target>0;
 }
-export async function searchVideoWebp(encode,target,{fineEffort=6,quickIterations=5,earlyFill=1,maxFineAttempts=Infinity,maxQuality=null}={}){
-  const manual=Number.isFinite(maxQuality), ceiling=manual?Math.max(1,Math.min(100,Math.round(maxQuality))):100;
+export async function searchVideoWebp(encode,target,{fineEffort=6,quickIterations=5,earlyFill=1,maxFineAttempts=Infinity}={}){
   let attempts=0,smallest=null,quickBest=null,fineBest=null;
   const probe=async(q,effort)=>{
     const r={...await encode(q,++attempts,effort),quality:q,compressionLevel:effort};
@@ -77,7 +76,6 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
   // The input video may contain flat graphics. Preserve true losslessness
   // whenever the low-effort lossless encode already fits; give near-cap
   // lossless candidates the same high-effort opportunity as the old path.
-  if(!manual){
   const quickLossless=await probe(-1,1);
   if(quickLossless.size<=target)return finish(quickLossless);
   if(quickLossless.size<=target*4){
@@ -85,18 +83,14 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
     if(lossless.size<=target)return finish(lossless);
   }
 
-  }
   const quick=async q=>{
     const r=await probe(q,2);
     if(r.size<=target&&(!quickBest||q>quickBest.quality))quickBest=r;
     return r;
   };
-  // Manual ceiling is tested first at the final effort. A fitting file needs no search.
-  let topSize;
-  if(manual){const top=await probe(ceiling,fineEffort);topSize=top.size;if(top.size<=target)return finish(top);}
   const low=await quick(0);
   if(low.size<=target){
-    let lo=0,hi=ceiling+1;
+    let lo=0,hi=101;
     // Five inexpensive probes yield a narrow initial quality interval.
     for(let i=0;i<quickIterations&&hi-lo>1;i++){
       const q=Math.floor((lo+hi)/2),r=await quick(q);
@@ -105,7 +99,6 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
   }
 
   const fineSeen=new Map();
-  if(manual)fineSeen.set(ceiling,topSize);
   const fine=async q=>{
     if(fineSeen.has(q))return fineSeen.get(q);
     const r=await probe(q,fineEffort);
@@ -114,16 +107,16 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
     fineSeen.set(q,r.size);
     return r.size;
   };
-  const sufficient=()=>fineBest && (fineBest.quality===ceiling || (earlyFill<1 && fineBest.size>=target*earlyFill) || fineSeen.size>=maxFineAttempts);
+  const sufficient=()=>fineBest && (fineBest.quality===100 || (earlyFill<1 && fineBest.size>=target*earlyFill) || fineSeen.size>=maxFineAttempts);
   // The high-effort final result is selected using actual encoded bytes,
   // not the low-effort size estimate. First check neighboring qualities,
   // then expand the interval only if the cheap estimate is inaccurate.
   const guess=quickBest?.quality??0;
-  let lo=-1,hi=ceiling+1;
+  let lo=-1,hi=101;
   if(await fine(guess)<=target){
     lo=guess;
-    for(let step=1;lo<ceiling&&hi===ceiling+1&&!sufficient();step=step*2+1){
-      const q=Math.min(ceiling,guess+step);
+    for(let step=1;lo<100&&hi===101&&!sufficient();step=step*2+1){
+      const q=Math.min(100,guess+step);
       if(await fine(q)<=target)lo=q;else hi=q;
     }
   }else{
@@ -134,7 +127,7 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
     }
   }
   if(lo>=0){
-    while(hi-lo>1&&lo<ceiling&&!sufficient()){
+    while(hi-lo>1&&lo<100&&!sufficient()){
       const q=Math.floor((lo+hi)/2);
       if(await fine(q)<=target)lo=q;else hi=q;
     }
@@ -142,7 +135,7 @@ export async function searchVideoWebp(encode,target,{fineEffort=6,quickIteration
   }
   // Keep the legacy high-quality endpoint check if the lowest precise
   // quality fails. This also handles some nonmonotonic animation sizes.
-  if(await fine(ceiling)<=target)return finish(fineBest);
+  if(await fine(100)<=target)return finish(fineBest);
   // A cheap candidate can occasionally be smaller than the precise one.
   // Prefer a verified fitting file rather than misreporting an unmet cap.
   return finish(quickBest||smallest);

@@ -11,7 +11,6 @@ import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
 const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download, ZoomIn };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
-let manualWebp=false;
 const modeFiles = new Map();const modeSettings = new Map();let activeItem=null,removeAfterStop=null;
 const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output'];
 const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
@@ -24,10 +23,7 @@ function icon(name) { const i = document.createElement('i'); i.dataset.lucide = 
 function message(text) { $('#message').textContent = text; }
 function fileFeedback(text, error = false) { const node = $('#file-feedback'); node.hidden = !text; node.textContent = text; node.classList.toggle('error', error); node.setAttribute('role', error ? 'alert' : 'status'); }
 function refreshIcons() { createIcons({ icons }); }
-function closeWebpQuality(){ $('#webp-quality-panel').hidden=true;$('#webp-quality-trigger').setAttribute('aria-expanded','false'); }
-function syncWebpQuality(){const visible=mode==='convert'&&$('#output').value==='webp';const trigger=$('#webp-quality-trigger');trigger.hidden=!visible;trigger.disabled=busy;trigger.textContent=manualWebp?'品質 '+$('#webp-quality-range').value:'品質設定';$('#webp-quality-value').textContent=manualWebp?$('#webp-quality-range').value:'自動';$('#webp-quality-range').disabled=!manualWebp||busy;if(!visible||busy)closeWebpQuality();}
 function sync() {
-  syncWebpQuality();
   $('#count').textContent = files.length;
   $('#dropzone').classList.toggle('has-files',!!files.length);
   $('#choose').textContent='點擊選擇';
@@ -72,7 +68,7 @@ function release(item) { URL.revokeObjectURL(item.url); if (item.resultUrl) URL.
 function fadeSettings(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const n=document.querySelector(mode==='psd'?'.psd-sidebar .settings-controls':'.work-sidebar:not(.psd-sidebar) .settings-controls');if(!n)return;n.classList.remove('setting-state-in');void n.offsetWidth;n.classList.add('setting-state-in');n.addEventListener('animationend',()=>n.classList.remove('setting-state-in'),{once:true})}
 function setMode(next,animate=true) {
   if (busy || psdBusy() || next === mode) return;
-  closeWebpQuality();saveMode();mode = next; fileFeedback('');
+  saveMode();mode = next; fileFeedback('');
   $('.workspace').classList.toggle('psd-mode', mode === 'psd');
   $('#psd-panel').hidden = mode !== 'psd';
   $('#upload-prompt').textContent = mode === 'svg' ? '拖曳SVG至此，或' : mode === 'convert' ? '拖曳影片至此，或' : '拖曳檔案至此，或';
@@ -191,7 +187,6 @@ $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
   let target = null; try { if (mode !== 'svg' && !unrestricted()) target = targetBytes($('#target').value, $('#unit').value); } catch (e) { message(e.message); return; }
   const output = mode === 'compress' ? 'original' : $('#output').value;
-  const webpQuality=mode==='convert'&&output==='webp'&&manualWebp?Number($('#webp-quality-range').value):null;
   busy = true; removeAfterStop=null; controller = new AbortController(); const signal = controller.signal;
   const timer=setInterval(()=>{if(activeItem)for(const n of document.querySelectorAll('[data-elapsed-id]'))if(n.dataset.elapsedId===activeItem.id)n.textContent='已耗時 '+elapsedText(performance.now()-activeItem.started)},1000);
   let completed = 0;
@@ -203,7 +198,7 @@ $('#settings-form').onsubmit = async e => {
       activeItem=item;item.started=performance.now();item.elapsedMs=null;item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
         const report = text => { item.status = text; }; // Keep encoder diagnostics internal; show only the stable processing state.
-        const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value, webpQuality });
+        const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value });
         if (signal.aborted) throw new DOMException('已停止', 'AbortError');
         item.result = result; item.resultUrl = URL.createObjectURL(result.blob);
         const reduction = Math.round((1 - result.size / item.file.size) * 100);
@@ -235,14 +230,6 @@ $('#svg-url-form').onsubmit = async e => {
   finally { busy = false; sync(); }
 };
 document.querySelectorAll('[name="video-output"]').forEach(node => node.addEventListener('change', () => { if (node.checked) { $('#output').value = node.value; $('#output').dispatchEvent(new Event('change', { bubbles: true })); } }));
-$('#output').addEventListener('change',syncWebpQuality);
-$('#webp-quality-trigger').onclick=()=>{const p=$('#webp-quality-panel');if(!p.hidden){closeWebpQuality();return;}p.hidden=false;$('#webp-quality-trigger').setAttribute('aria-expanded','true');};
-document.querySelectorAll('[name="webp-quality-mode"]').forEach(n=>n.onchange=()=>{manualWebp=n.checked&&n.value==='manual';syncWebpQuality();});
-$('#webp-quality-range').oninput=syncWebpQuality;
-$('#webp-quality-reset').onclick=()=>{manualWebp=false;$('#webp-quality-range').value='70';document.querySelector('[name="webp-quality-mode"][value="auto"]').checked=true;syncWebpQuality();};
-$('#webp-quality-done').onclick=()=>{closeWebpQuality();$('#webp-quality-trigger').focus();};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#webp-quality-panel,#webp-quality-trigger'))closeWebpQuality();},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#webp-quality-panel').hidden){closeWebpQuality();$('#webp-quality-trigger').focus();}},true);
 $('#output-field').hidden = true;
 updateCompressionSettings();
 render();

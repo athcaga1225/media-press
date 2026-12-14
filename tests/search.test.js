@@ -131,12 +131,3 @@ test('experimental WebP refinement does not stop before finding a fit',async()=>
  const r=await searchVideoWebp(async(q,a,effort)=>({size:q<0?10000:effort===4?500+q*20:300+q*5,blob:q+'/'+effort}),1000,{fineEffort:4,quickIterations:4,earlyFill:.94,maxFineAttempts:3});
  assert.equal(r.met,true);assert.equal(r.compressionLevel,4);assert.ok(r.size<=1000);
 });
-
-test('manual WebP ceiling skips lossless and returns fitting final encode immediately',async()=>{
- const calls=[];const r=await searchVideoWebp(async(q,a,l)=>{calls.push([q,l]);return {size:800,blob:'ok'}},1000,{fineEffort:4,maxQuality:40});
- assert.deepEqual(calls,[[40,4]]);assert.equal(r.quality,40);assert.equal(r.met,true);
-});
-test('manual WebP never exceeds requested ceiling even if cap cannot be met',async()=>{
- for(const cap of [500,1000,2000]){const calls=[];const r=await searchVideoWebp(async(q,a,l)=>{calls.push(q);return {size:800+q*30,blob:String(q)}},cap,{fineEffort:4,maxQuality:35});
- assert.ok(calls.every(q=>q>=0&&q<=35));assert.equal(r.met,r.size<=cap);assert.ok(r.quality<=35);}
-});
