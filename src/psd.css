@@ -97,3 +97,7 @@
 .workspace .queue .media-progress-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-top:6px;margin-bottom:0}
 .workspace .queue .media-progress-line .media-elapsed{margin:0;white-space:nowrap}
 .workspace .queue .media-progress-line .file-status{margin:0;line-height:1.5}
+
+/* Keep source size next to the processing label instead of a separate row. */
+.workspace .queue .media-progress-info{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;min-width:0}
+.workspace .queue .media-source-size{font-size:12px;line-height:1.5;color:#85838b;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -110,7 +110,7 @@ function render() {
     else { thumb.src = item.url; if (!isVideo) { thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; } else { thumb.muted = true; thumb.preload = 'metadata'; } }
     const body = document.createElement('div'); body.className = 'file-details';
     const name = document.createElement('p'); name.className = 'file-name'; name.textContent = item.file.name; name.title = item.file.name;
-    const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = `${formatBytes(item.file.size)} · ${item.file.name.split('.').pop().toUpperCase()}`;
+    const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = formatBytes(item.file.size);
     const status = document.createElement('p'); status.className = 'file-status ' + (item.error ? 'error' : item.result ? (item.result.met || item.result.converted) ? 'success' : 'warning' : ''); status.textContent = item.processing ? '處理中…' : item.status || '等待處理'; status.dataset.id = item.id;
     if(item.result){
       const r=item.result, reduction=Math.round((1-r.size/item.file.size)*1000)/10;
@@ -119,9 +119,9 @@ function render() {
       const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
       status.className='file-status compact-result';status.replaceChildren(pill,...(mode==='convert'?[]:[metrics]));status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
-    }else {body.append(name,meta);if(!item.processing)body.append(status);}
+    }else {body.append(name);if(!item.processing)body.append(meta,status);}
     if(!item.processing && Number.isFinite(item.elapsedMs) && (mode==='convert'||isVideo)){const time=document.createElement(mode==='convert'&&item.result?'span':'p');time.className='media-result-time file-meta';time.textContent='處理時間 '+elapsedText(item.elapsedMs);if(mode==='convert'&&item.result){time.classList.add('inline-result-time');status.classList.add('convert-result');status.append(time);}else body.append(time);}
-    if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);const line=document.createElement('div');line.className='media-progress-line';line.append(status,time);area.append(progress,line);body.append(area); }
+    if (item.processing) { const area=document.createElement('div');area.className='media-row-progress';const progress = document.createElement('progress');progress.className='shared-progress';progress.setAttribute('aria-label', '編碼處理中');const time=document.createElement('div');time.className='media-elapsed';time.dataset.elapsedId=item.id;time.textContent='已耗時 '+elapsedText(performance.now()-item.started);const line=document.createElement('div');line.className='media-progress-line';const info=document.createElement('div');info.className='media-progress-info';const size=document.createElement('span');size.className='media-source-size';size.textContent=formatBytes(item.file.size);info.append(status,size);line.append(info,time);area.append(progress,line);body.append(area); }
     const actions = document.createElement('div'); actions.className = 'row-actions';
     if (item.result) {
       const download = document.createElement('a'); download.className = 'download'; download.href = item.resultUrl;
