@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
+import {deflateSync} from 'node:zlib';
 const html=fs.readFileSync(new URL('../public/psd-lab-v122.html',import.meta.url),'utf8');
 const code=html.split('<script>')[1].split('</script>')[0].split('let batchActive=false,batchCancelled=false;')[0];
 const ctx=vm.createContext({Blob,Response,CompressionStream,DecompressionStream,ReadableStream,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,crypto:webcrypto,navigator:{storage:{estimate:async()=>({quota:1e9,usage:0})}},setTimeout,console});
 vm.runInContext(code+'\nlet batchActive=false,batchCancelled=false;globalThis.api={analyze,directPSB,scanLarge,cachedSource,decode,zipRows,streamPlane,resize,packRow,estimatePSBSize,inspectLabStorage,acquireOutputLease,deleteIdleOutput,be,cat,ascii,dv,processPSD,cancel:()=>{batchCancelled=true},reset:()=>{batchCancelled=false}};',ctx);
 const {analyze,directPSB,scanLarge,cachedSource,decode,be,cat,ascii,dv}=ctx.api;
 function disk(){const files=new Map();let peak=0,created=0;const dir={async getFileHandle(name,opts={}){if(!files.has(name)){assert.ok(opts.create);files.set(name,new Uint8Array());created++}return {async getFile(){return new Blob([files.get(name)])},async createWritable(){let pos=0;return {async write(arg){const a=arg.type==='write'?arg.data:arg;if(arg.type==='write')pos=arg.position;let old=files.get(name),n=new Uint8Array(Math.max(old.length,pos+a.length));n.set(old);n.set(a,pos);pos+=a.length;files.set(name,n);peak=Math.max(peak,[...files.values()].reduce((s,x)=>s+x.length,0))},async seek(p){pos=p},async close(){},async abort(){}}}}},async removeEntry(n){files.delete(n)}};return {getDirectoryHandle:async()=>dir,files,get peak(){return peak},get created(){return created}}}
-function fixture({psb=true,rle=false,mask=false,extraTags=[],globalTags=[]}={}){
- const ls=psb?8:4,w=8,h=8,raw=Uint8Array.from({length:w*h},(_,i)=>i),maskRaw=new Uint8Array(w*h).fill(128);
- const plane=a=>rle?cat(be(1,2),...Array.from({length:h},()=>be(w+1,ls/2)),...Array.from({length:h},(_,y)=>cat(Uint8Array.of(w-1),a.slice(y*w,(y+1)*w)))):cat(be(0,2),a);
+function fixture({psb=true,rle=false,zip=false,mask=false,extraTags=[],globalTags=[],w=8,h=8}={}){
+ const ls=psb?8:4,raw=Uint8Array.from({length:w*h},(_,i)=>i),maskRaw=new Uint8Array(w*h).fill(128);
+ const plane=a=>zip?cat(be(2,2),deflateSync(a)):rle?cat(be(1,2),...Array.from({length:h},()=>be(w+1,ls/2)),...Array.from({length:h},(_,y)=>cat(Uint8Array.of(w-1),a.slice(y*w,(y+1)*w)))):cat(be(0,2),a);
  const planes=[plane(raw),plane(raw),plane(raw),...(mask?[plane(maskRaw)]:[])];
  const bounds=cat(be(0),be(0),be(h),be(w));const maskData=mask?cat(bounds,Uint8Array.of(0,0,0,0)):new Uint8Array();
  const extra=cat(be(maskData.length),maskData,be(0),Uint8Array.of(1,76,0,0),...extraTags);
@@ -214,4 +215,37 @@ test('production PSB exposes partial-output cleanup failure without hiding quota
   await assert.rejects(prod.directPSB(f,m,{width:4,height:4},broken,()=>{},72),e=>/QuotaExceededError/.test(e.message)&&/暫存清理未完成/.test(e.message)&&e.cause?.name==='QuotaExceededError');
  });
  assert.equal(d.aborted,1);assert.deepEqual(d.files.get('previous.psb'),previous);
+});
+
+
+// A real production batch must yield to events without waiting on zero-delay
+// timers. Throw on those timers to deterministically simulate a blocked
+// background timer path, and compare the complete output with a no-yield run.
+test('tall ZIP PSB batch avoids timer throttling and preserves exact output bytes',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture({zip:true,mask:true,w:32,h:2048}),m=await prod.analyze(f),t={width:16,height:1024},d=disk();
+ const reference=await prod.directPSB(f,m,t,d,()=>{},72);
+ const expected=Buffer.from(await reference.result.arrayBuffer());await reference.cleanup();
+ const original=globalThis.setTimeout;
+ let calls=0;
+ globalThis.setTimeout=(fn,delay,...args)=>{if(delay===0){calls++;throw Error('Zero-delay timer is throttled')}return original(fn,delay,...args)};
+ prod.beginPSB();
+ try{
+  const actual=await prod.directPSB(f,m,t,d,()=>{},72);
+  assert.equal(calls,0);assert.deepEqual(Buffer.from(await actual.result.arrayBuffer()),expected);
+  assert.equal(actual.audit.channels,4);await actual.cleanup();assert.equal(d.files.size,0);
+ }finally{prod.endPSB();globalThis.setTimeout=original}
+});
+
+test('tall ZIP PSB batch can cancel via a posted event and cleans up partial output',async()=>{
+ const prod=await import('../src/psd-engine.js'),f=fixture({zip:true,mask:true,w:32,h:2048}),m=await prod.analyze(f),d=disk();
+ const previous=Uint8Array.of(9);d.files.set('previous.psb',previous);
+ const event=new MessageChannel();let posted=false,delivered=false;
+ event.port1.onmessage=()=>{delivered=true;prod.cancelPSB()};
+ prod.beginPSB();
+ try{
+  await assert.rejects(prod.directPSB(f,m,{width:16,height:1024},d,(_,p)=>{
+   if(!posted&&p>0){posted=true;event.port2.postMessage(null)}
+  },72),/取消/);
+  assert.ok(posted&&delivered);assert.equal(d.files.size,1);assert.deepEqual(d.files.get('previous.psb'),previous);
+ }finally{prod.endPSB();event.port1.close();event.port2.close()}
 });

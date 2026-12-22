@@ -107,6 +107,16 @@ async function stageFile(source,root,progress=()=>{},chunkSize=4*1024*1024){
  }finally{if(writer)try{await writer.abort()}catch{};if(handle)await dir.removeEntry(name)}
 }
 
+// Yield to browser events without the timer minimum imposed on hidden pages.
+// A fresh channel is closed after delivery; no pending ports remain between jobs.
+function yieldPSBTask(){
+ return new Promise(resolve=>{
+  const channel=new MessageChannel();
+  channel.port1.onmessage=()=>{channel.port1.close();channel.port2.close();resolve()};
+  channel.port2.postMessage(null);
+ });
+}
+
 // Bounded, sequential 8-bit channel decode and area resampling. One row at a time.
 async function streamPlane(blob,w,h,nw,nh,ls,sink,progress=()=>{}){
  check([w,h,nw,nh].every(n=>Number.isInteger(n)&&n>0&&n<=300000)&&nw<=w&&nh<=h,'通道尺寸無效');
@@ -116,7 +126,7 @@ async function streamPlane(blob,w,h,nw,nh,ls,sink,progress=()=>{}){
  if(c===1){check(ls===2||ls===4,'RLE 表格式');pos=2+h*ls;check(pos<=blob.size,'RLE 表截斷')}
  if(c>=2)reader=blob.slice(2).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
  let row=new Uint8Array(w),horizontal=new Float64Array(nw),sum=new Float64Array(nw),out=new Uint8Array(nw),oy=0,weight=0;const halfX=w===2*nw,halfY=h===2*nh,sameX=w===nw;const left=new Int32Array(nw),right=new Int32Array(nw),lw=new Float64Array(nw),rw=new Float64Array(nw),inv=new Float64Array(nw);if(!halfX&&!sameX)for(let x=0;x<nw;x++){let a=x*w/nw,b=(x+1)*w/nw;left[x]=Math.floor(a);right[x]=Math.min(w-1,Math.ceil(b)-1);lw[x]=Math.min(b,left[x]+1)-a;rw[x]=b-right[x];inv[x]=1/(b-a)}
- try{for(let y=0;y<h;y++){if(y%128===0&&batchActive){if(batchCancelled)throw Error("使用者已取消處理");if(y%512===0)await new Promise(resolve=>setTimeout(resolve,0));}
+ try{for(let y=0;y<h;y++){if(y%128===0&&batchActive){if(batchCancelled)throw Error("使用者已取消處理");if(y%512===0){await yieldPSBTask();if(batchCancelled)throw Error("使用者已取消處理");}}
  if(c===0){row=await read(pos,w);pos+=w}else if(c===1){let block=Math.floor(y/1024);if(block!==ti){table=await read(2+block*1024*ls,Math.min(1024,h-block*1024)*ls);ti=block}let td=dv(table),q=(y%1024)*ls,n=ls===2?td.getUint16(q):td.getUint32(q);check(n<=w*2+1024,'RLE 列過大');let a=await read(pos,n);pos+=n;let i=0,x=0;while(i<a.length){let k=a[i++];if(k<128){let l=k+1;check(i+l<=a.length&&x+l<=w,'RLE literal');row.set(a.subarray(i,i+l),x);i+=l;x+=l}else if(k>128){let l=257-k;check(i<a.length&&x+l<=w,'RLE repeat');row.fill(a[i++],x,x+l);x+=l}}check(x===w,'RLE 列長度')}
  else {let x=0;while(x<w){if(cp===chunk.length){let r=await reader.read();check(!r.done,'ZIP 截斷');chunk=r.value;cp=0}let n=Math.min(w-x,chunk.length-cp);row.set(chunk.subarray(cp,cp+n),x);cp+=n;x+=n}if(c===3)for(let x=1;x<w;x++)row[x]+=row[x-1]}
  if(halfX){for(let x=0;x<nw;x++)horizontal[x]=(row[2*x]+row[2*x+1])*0.5}else if(sameX){horizontal.set(row)}else{for(let x=0;x<nw;x++){let l=left[x],r=right[x];if(l===r){horizontal[x]=row[l];continue}let v=row[l]*lw[x]+row[r]*rw[x];for(let i=l+1;i<r;i++)v+=row[i];horizontal[x]=v*inv[x]}}
@@ -333,3 +343,4 @@ export {patchArtboard,analyze,dimensions,estimatePSBSize,scanLarge,cachedSource,
 export function beginPSB(){batchActive=true;batchCancelled=false}
 export function cancelPSB(){batchCancelled=true}
 export function endPSB(){batchActive=false;batchCancelled=false}
+
