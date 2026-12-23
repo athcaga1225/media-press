@@ -11,11 +11,14 @@ import { inputError, isVideoFile, LARGE_VIDEO } from './limits.js';
 const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Image, LockKeyhole, SlidersHorizontal, Scan, Film, Check, Info, Repeat2, X, Play, ChevronDown, Upload, SquareCheck, Layers, Download, ZoomIn };
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
-const modeFiles = new Map();const modeSettings = new Map();let activeItem=null,removeAfterStop=null;
+const modeFiles = new Map();const modeSettings = loadSettings();let activeItem=null,removeAfterStop=null;
 const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output'];
 const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
 const restoreMode=()=>{let saved=modeSettings.get(mode);if(!saved)return;for(const [id,v] of Object.entries(saved.values))$('#'+id).value=v;for(const n of document.querySelectorAll('[name="compression-method"]'))n.checked=n.value===saved.method;updatePresets()};
+const rememberSettings=()=>{if(mode==='psd')return;saveMode();storeSettings(modeSettings)};
 import {elapsedText} from './elapsed.js';
+import { isHeicFile } from './heic.js';
+import { loadSettings, storeSettings } from './saved-settings.js';
 const PAGE_TITLE = document.title;
 let batch = null; // { index, total } while a multi-file run is active.
 // Fingerprint of the settings that affect output, so finished files are not re-encoded needlessly.
@@ -23,7 +26,7 @@ const settingsKey = () => JSON.stringify(mode === 'svg' ? ['svg-width', 'svg-sca
   : unrestricted() ? ['auto', $('#compression-level').value]
   : [mode === 'compress' ? 'original' : $('#output').value, Number($('#target').value) * Number($('#unit').value)]);
 const pendingFiles = () => { const key = settingsKey(); return files.filter(item => !item.result || item.error || item.settingsKey !== key); };
-const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
+const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
 const unrestricted = () => mode === 'compress' && document.querySelector('[name="compression-method"]:checked').value === 'auto';
 const acceptedExtensions = () => unrestricted() ? extensions.compress.filter(e => e !== 'mp4') : extensions[mode];
 function icon(name) { const i = document.createElement('i'); i.dataset.lucide = name; return i; }
@@ -54,6 +57,7 @@ function sync() {
   for (const node of document.querySelectorAll('#svg-width,#svg-scale,#svg-background')) node.disabled = busy || mode !== 'svg';
   $('#output').disabled = busy || mode !== 'convert';
   document.querySelectorAll('[name="video-output"]').forEach(node => { node.disabled = busy || mode !== 'convert'; node.checked = node.value === $('#output').value; });
+  $('#start-summary').textContent = mode === 'svg' ? `PNG · ${$('#svg-scale').value}x` : unrestricted() ? $('#compression-level').selectedOptions[0].textContent : `${mode === 'convert' ? ($('#output').value === 'gif' ? 'GIF' : 'WebP') + ' · ' : ''}目標 ${$('#target').value || '—'} ${$('#unit').selectedOptions[0].textContent}`;
   $('#start').classList.toggle('is-empty', !files.length && !busy && !packing);
   $('#start span').textContent = packing ? '正在打包…' : busy ? (batch?.total > 1 ? `處理中 ${batch.index} / ${batch.total}` : '處理中…') : !files.length ? '請先加入檔案' : !pendingFiles().length ? '重新處理' : mode === 'compress' ? '開始壓縮' : mode === 'svg' ? '轉成 PNG' : '開始轉檔';
 }
@@ -65,7 +69,7 @@ function updateCompressionSettings() {
   $('#compression-target').hidden = mode === 'svg' || automatic;
   $('#target-help').hidden = mode === 'svg' || automatic;
   $('#file-input').accept = acceptedExtensions().map(e => '.' + e).join(',');
-  $('#accepted').replaceChildren(document.createTextNode(mode === 'svg' ? 'SVG → PNG ' : mode === 'convert' ? 'MP4 · MOV ' : automatic ? 'JPG · PNG · WebP · GIF ' : 'JPG · PNG · WebP · GIF · MP4 '));
+  $('#accepted').replaceChildren(document.createTextNode(mode === 'svg' ? 'SVG → PNG ' : mode === 'convert' ? 'MP4 · MOV ' : automatic ? 'JPG · PNG · WebP · HEIC · GIF ' : 'JPG · PNG · WebP · HEIC · GIF · MP4 '));
   const limit = document.createElement('span'); limit.textContent = mode === 'svg' ? '單檔上限 5 MB' : automatic ? '圖片單檔上限 100 MB' : mode === 'convert' ? '影片單檔上限 500 MB' : '影片 500 MB／圖片 100 MB'; $('#accepted').append(limit);
   $('.notice p').replaceChildren(document.createTextNode(mode === 'svg' ? '依指定尺寸輸出 PNG' : automatic ? '不設定輸出檔案大小上限' : '無法符合目標大小時'));
   const note = document.createElement('span'); note.textContent = mode === 'svg' ? 'PNG 採無損編碼。SVG 單檔上限 5 MB。' : automatic ? '依選擇的壓縮程度處理；若結果較大，會保留原檔。PNG／GIF 採無損最佳化。' : '會標示「未達標」，並提供本次最小的處理結果下載。'; $('.notice p').append(note);
@@ -98,7 +102,7 @@ function setMode(next,animate=true) {
   $('#svg-summary').hidden = mode !== 'svg';
   $('.preserve').hidden = mode === 'svg';
   $('.engine-note').hidden=mode==='compress'&&unrestricted(); $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
-  $('#output-note').textContent = mode === 'compress' ? '各檔案保留原始格式。' : '動畫輸出不含音訊。';
+  $('#output-note').textContent = mode === 'compress' ? 'HEIC 會轉成 JPG，其他檔案保留原始格式。' : '動畫輸出不含音訊。';
   restoreMode();message(''); updateCompressionSettings(); render(); if(animate)fadeSettings();
 }
 function render() {
@@ -111,13 +115,15 @@ function render() {
   }
   for (const item of files) {
     const row = document.createElement('article'); row.className = 'file-row' + (item.processing ? ' processing' : '') + (!item.status && !item.result ? ' queued' : '');
-    const isVideo = isVideoFile(item.file.name), largeVideo = isVideo && item.file.size > LARGE_VIDEO;
+    const isVideo = isVideoFile(item.file.name), largeVideo = isVideo && item.file.size > LARGE_VIDEO, heic = isHeicFile(item.file.name);
+    // Most browsers cannot draw HEIC, so show an icon until the JPG result exists.
+    const placeholder = largeVideo || (heic && !item.resultUrl);
     // Reuse the decoded thumbnail; rebuilding it on every status change reloads each source file.
-    const thumb = item.thumb || document.createElement(largeVideo ? 'div' : isVideo ? 'video' : 'img'); thumb.className = 'thumbnail';
+    const thumb = item.thumb || document.createElement(placeholder ? 'div' : isVideo ? 'video' : 'img'); thumb.className = 'thumbnail';
     if (item.thumb) { if (largeVideo) thumb.classList.add('large-media'); }
-    else if (largeVideo) { thumb.classList.add('large-media'); thumb.append(icon('film')); thumb.setAttribute('aria-label', '大型影片'); }
-    else { thumb.src = item.url; if (!isVideo) { thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; } else { thumb.muted = true; thumb.preload = 'metadata'; } }
-    item.thumb = thumb;
+    else if (placeholder) { thumb.classList.add('large-media'); thumb.append(icon(largeVideo ? 'film' : 'image')); thumb.setAttribute('aria-label', largeVideo ? '大型影片' : 'HEIC 圖片'); }
+    else { thumb.src = heic ? item.resultUrl : item.url; if (!isVideo) { thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; } else { thumb.muted = true; thumb.preload = 'metadata'; } }
+    if (!heic) item.thumb = thumb;
     const body = document.createElement('div'); body.className = 'file-details';
     const name = document.createElement('p'); name.className = 'file-name'; name.textContent = item.file.name; name.title = item.file.name;
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = formatBytes(item.file.size);
@@ -125,8 +131,8 @@ function render() {
     if(item.result){
       const r=item.result, reduction=Math.round((1-r.size/item.file.size)*1000)/10;
       const compactBytes=n=>{const [v,u]=formatBytes(n).split(' ');return Number.isFinite(+v)?Number(v).toString()+' '+u:formatBytes(n)};
-      const pill=document.createElement('span');pill.className='result-pill '+(r.converted||r.unbounded||r.met?'success':'warning');pill.textContent=r.converted?'已轉檔':r.unbounded?(r.unchanged?'保留原檔':'已壓縮'):r.met?'已達標':'未達標';
-      const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':'');
+      const pill=document.createElement('span');pill.className='result-pill '+(r.converted||r.unbounded||r.met?'success':'warning');pill.textContent=r.converted?'已轉檔':r.unbounded?(r.unchanged?'保留原檔':r.fromHeic&&reduction<=0?'已轉檔':'已壓縮'):r.met?'已達標':'未達標';
+      const metrics=document.createElement('span');metrics.className='result-metrics';metrics.textContent=compactBytes(item.file.size)+' → '+compactBytes(r.size)+(reduction>0?' · −'+reduction+'%':reduction<0?' · +'+Math.abs(reduction)+'%':'')+(r.converted?' · '+r.width+' × '+r.height+' px · PNG':r.fromHeic?' · JPG':'');
       status.className='file-status compact-result';status.replaceChildren(pill,...(mode==='convert'?[]:[metrics]));status.title=item.status||'';status.setAttribute('aria-label',item.status||status.textContent);
       body.append(name,status);
     }else {body.append(name);if(!item.processing)body.append(meta,status);}
@@ -202,11 +208,14 @@ document.addEventListener('paste', e => {
 window.addEventListener('beforeunload', e => { if (busy || psdBusy()) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !batch) document.title = PAGE_TITLE; });
 $('#clear').onclick = () => { files.forEach(release); files = []; fileFeedback(''); message(''); render(); };
-for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { const kb=Number(b.dataset.size); $('#unit').value = kb>=1000?'1000000':'1000'; $('#target').value = String(kb>=1000?kb/1000:kb); updatePresets(); };
+for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { const kb=Number(b.dataset.size); $('#unit').value = kb>=1000?'1000000':'1000'; $('#target').value = String(kb>=1000?kb/1000:kb); updatePresets(); rememberSettings(); };
 function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); sync(); }
 $('#target').oninput = $('#unit').onchange = updatePresets;
 for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); };
-for (const event of ['input', 'change']) $('#settings-form').addEventListener(event, sync);
+// Radios fire "input" before their "change" handler updates #output, so syncing then would undo the choice.
+const settingsChanged = () => { sync(); rememberSettings(); };
+$('#settings-form').addEventListener('change', settingsChanged);
+for (const id of ['target', 'svg-width']) $('#' + id).addEventListener('input', settingsChanged);
 $('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('正在停止處理。已完成的檔案仍可下載。');if(activeItem)render(); } };
 $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
@@ -260,6 +269,7 @@ $('#svg-url-form').onsubmit = async e => {
 };
 document.querySelectorAll('[name="video-output"]').forEach(node => node.addEventListener('change', () => { if (node.checked) { $('#output').value = node.value; $('#output').dispatchEvent(new Event('change', { bubbles: true })); } }));
 $('#output-field').hidden = true;
+restoreMode();
 updateCompressionSettings();
 render();
 

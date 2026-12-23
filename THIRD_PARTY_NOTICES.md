@@ -19,3 +19,9 @@ GIF optimization uses gifsicle-wasm-browser 1.5.19 (MIT wrapper), embedding Gifs
 - License: https://github.com/kohler/gifsicle/blob/v1.92/COPYING
 
 ZIP downloads use @zip.js/zip.js 2.25.1 (BSD-3-Clause). Source: https://github.com/gildas-lormeau/zip.js . Full notice is included in public/engine/NOTICE.txt.
+
+HEIC decoding uses libheif-js 1.23.7 (LGPL-3.0), an unmodified WebAssembly build of libheif with libde265 (LGPL-3.0). It is loaded as a separate worker file only when needed.
+- Build source: https://github.com/catdad-experiments/libheif-js
+- libheif source: https://github.com/strukturag/libheif
+- libde265 source: https://github.com/strukturag/libde265
+- License: https://www.gnu.org/licenses/lgpl-3.0.html

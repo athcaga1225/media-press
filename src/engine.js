@@ -1,6 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates, useFastVideoWebp, searchVideoWebp } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
+import { decodeHeic, isHeicFile } from './heic.js';
 let ffmpeg, loadPromise;
 let logs = [];
 let activeProgress = null;
@@ -56,7 +57,8 @@ export async function isAnimatedPng(file) {
   return false;
 }
 async function canvasCompress(file, type, target, signal, report, quality = .8) {
-  const image = await createImageBitmap(file);
+  const image = await (isHeicFile(file.name) ? decodeHeic(file, signal) : createImageBitmap(file));
+  if (signal.aborted) { image.close(); check(signal); }
   const canvas = document.createElement('canvas');
   canvas.width = image.width; canvas.height = image.height;
   if (canvas.width * canvas.height > 40000000) { image.close(); throw new Error('圖片超過 4,000 萬像素，請改用較小的檔案。'); }
@@ -103,14 +105,14 @@ async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
 }
 export async function processMedia(file, output, target, signal, report, { level = 'balanced', webpStrategy = 'auto' } = {}) {
   const extension = file.name.split('.').pop().toLowerCase();
-  const format = output === 'original' ? (extension === 'jpeg' ? 'jpg' : extension) : output;
-  const sameFormat = output === 'original';
+  const format = output === 'original' ? (extension === 'jpeg' || isHeicFile(file.name) ? 'jpg' : extension) : output;
+  const heic = isHeicFile(file.name), sameFormat = output === 'original' && !heic;
   const automatic = target === null;
   const quality = { high: .9, balanced: .8, small: .65 }[level] ?? .8;
-  if (automatic && (!sameFormat || !['jpg', 'png', 'webp', 'gif'].includes(format))) throw new Error('不指定大小模式僅支援 JPG、PNG、WebP、GIF 圖片。影片請使用指定大小模式。');
+  if (automatic && (output !== 'original' || !['jpg', 'png', 'webp', 'gif'].includes(format))) throw new Error('不指定大小模式僅支援 JPG、PNG、WebP、GIF 圖片。影片請使用指定大小模式。');
   const finish = result => {
     if (sameFormat && file.size <= result.size) result = { blob: file, size: file.size, met: automatic || file.size <= target, unchanged: true };
-    return { ...result, format, ...(automatic ? { unbounded: true, met: true } : {}) };
+    return { ...result, format, ...(heic ? { fromHeic: true } : {}), ...(automatic ? { unbounded: true, met: true } : {}) };
   };
   check(signal);
   if (!automatic && sameFormat && file.size <= target) return { blob: file, size: file.size, met: true, format, unchanged: true };

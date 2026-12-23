@@ -89,3 +89,9 @@ MP4／MOV 支援 500,000,000 bytes 以內的輸入。FFmpeg 透過 WORKERFS 直�
 `npm test` 驗證解包後的內容、CRC、命名與取消。`node scripts/zip-qa.mjs` 在瀏覽器下載並解開 25 檔批次、重名中文與 SVG 結果；支援 SITE_URL 指向正式網站。
 
 固定高度驗證：`node scripts/height-qa.mjs` 檢查空清單、7／30 檔、處理結果、預覽、說明、ZIP 下載及六種桌面尺寸的工作區與頁面高度，以及手機自然排版。
+
+## HEIC、設定記憶與手機操作
+
+- HEIC／HEIF 在「壓縮檔案」分頁轉成 JPG 再壓縮。Safari 使用內建解碼；其他瀏覽器延遲載入 libheif worker。Display P3 照片轉換為 sRGB，方向依檔案資訊套用，上限 4,000 萬像素，輸出不含 EXIF／GPS。
+- 輸出設定（目標大小、壓縮程度、輸出格式、SVG 倍率與背景）存在 localStorage，不儲存檔名或媒體。SVG 輸出寬度不記憶。
+- 720px 以下加入檔案後，主要按鈕固定於畫面底部，檔案操作按鈕為 44px。

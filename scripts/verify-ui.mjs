@@ -116,7 +116,11 @@ try {
     assert.equal(await page.locator('#unit').inputValue(),'1000');
     assert.equal(await page.locator("#webp-quality-trigger,#webp-quality-panel").count(),0,"manual WebP quality must not appear");
     await page.locator('[name="video-output"][value="gif"] + span').click();
+    assert.equal(await page.locator('#output').inputValue(),'gif','video output choice must stick');
+    assert.equal(await page.locator('[name="video-output"][value="gif"]').isChecked(),true);
     await page.locator('[name="video-output"][value="webp"] + span').click();
+    assert.equal(await page.locator('#output').inputValue(),'webp','video output choice must stick');
+    assert.equal(await page.locator('[name="video-output"][value="webp"]').isChecked(),true);
     const dropBefore=await bounds(page,'#dropzone'),ctaBefore=await bounds(page,'#start');
     await page.evaluate(()=>{
       const file=new File([new Uint8Array(16)],'large.mov',{type:'video/quicktime'});

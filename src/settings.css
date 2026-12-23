@@ -608,3 +608,15 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 /* Conversion result: time sits beside the status without an extra row. */
 .workspace .queue .compact-result.convert-result{gap:4px 8px}
 .workspace .queue .compact-result .inline-result-time{margin:0;line-height:1.5;font-variant-numeric:tabular-nums}
+
+/* Mobile: once files are queued, keep the primary action reachable at the bottom edge. */
+.start-summary{display:none}
+@media(max-width:720px){
+  .workspace:has(#dropzone.has-files):not(.psd-mode)>.work-sidebar .process-group,
+  .workspace.psd-mode:has(#psd-drop.has-files) .psd-sidebar .process-group{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px #29283012}
+  .workspace:has(#dropzone.has-files):not(.psd-mode) .process-group>.start-summary{display:block;margin:0 0 8px;font-size:13px;line-height:1.4;color:var(--muted);text-align:center}
+  body:has(.workspace:not(.psd-mode) #dropzone.has-files),body:has(.workspace.psd-mode #psd-drop.has-files){padding-bottom:140px}
+  .workspace .queue :is(.row-actions,.psd-row-actions){gap:0}
+  .workspace .queue :is(.icon-button,.download[href]){width:44px;height:44px;min-height:44px}
+  .workspace .queue-heading .text-button{min-height:44px}
+}

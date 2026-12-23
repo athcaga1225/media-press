@@ -17,6 +17,7 @@
     "@ffmpeg/util": "0.12.2",
     "@zip.js/zip.js": "^2.25.1",
     "gifsicle-wasm-browser": "1.5.19",
+    "libheif-js": "1.23.7",
     "lucide": "^0.468.0"
   },
   "devDependencies": {
