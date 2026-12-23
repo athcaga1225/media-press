@@ -249,3 +249,18 @@ test('tall ZIP PSB batch can cancel via a posted event and cleans up partial out
   assert.ok(posted&&delivered);assert.equal(d.files.size,1);assert.deepEqual(d.files.get('previous.psb'),previous);
  }finally{prod.endPSB();event.port1.close();event.port2.close()}
 });
+
+test('parallel channels produce the same bytes as sequential processing',async()=>{
+ const prod=await import('../src/psd-engine.js');
+ for(const options of [{rle:true,mask:true,w:40,h:40},{zip:true,mask:true,w:40,h:40}]){
+  const f=fixture(options),m=await prod.analyze(f),target={width:15,height:15},progress=[];
+  const run=async pool=>{const d=disk(),r=await prod.directPSB(f,m,target,d,(s,p)=>{if(pool)progress.push(p)},150,0,{pool});return new Uint8Array(await r.result.arrayBuffer())};
+  let order=0;
+  const pool={async run({offset,bytes,w,h,nw,nh},report){
+   const n=order++;await new Promise(r=>setTimeout(r,(4-n%4)*5)); // Later channels finish first.
+   if(n===1)return null; // One channel falls back to the caller.
+   const chunks=[];await prod.zipRows(push=>prod.streamPlane(f.slice(offset,offset+bytes),w,h,nw,nh,4,push,report),async c=>{chunks.push(c)});return chunks}};
+  assert.deepEqual(await run(pool),await run(null));assert.equal(order,4);
+  assert.ok(progress.every((p,i)=>p>=0&&p<=100&&(!i||p>=progress[i-1]-1e-9)),'progress must not go backwards');
+ }
+});

@@ -57,7 +57,7 @@
 - `src/image-output.js`：決定各圖片的輸出格式。`src/heic.js`、`src/heic-worker.js`：HEIC 解碼、色域與背景執行。
 - `src/saved-settings.js`：localStorage 設定，讀取時會驗證。不記 SVG 寬度、檔名與媒體。
 - `src/gif-optimizer.js`、`src/search.js`、`src/limits.js`、`src/archive.js`、`src/svg.js`、`src/elapsed.js`。
-- `src/psd-engine.js`、`src/psd-ui.js`、`src/psd.css`：PSD／PSB。
+- `src/psd-engine.js`、`src/psd-ui.js`、`src/psd.css`：PSD／PSB。`src/psd-pool.js`、`src/psd-worker.js`：PSB 圖層色版的多核心處理，最多 6 個同時進行；無法啟動時改回單線，輸出必須與單線逐位元相同。
 - `src/settings.css` 在 `src/style.css` 之後載入，兩者有重疊規則，修改前先確認優先順序。
 
 ## 容易踩到的地方
@@ -78,5 +78,5 @@
 ## 尚未驗證
 
 - HEIC 只用合成檔案在桌面版 Chrome 測過，沒有測真實 iPhone 照片。
-- 2026-12-23 的更新沒有用真實大型 PSD／PSB 與 Photoshop 重新驗收；當天沒有改動 PSD 引擎。
+- 2026-12-23 的更新沒有用真實大型 PSD／PSB 與 Photoshop 重新驗收。當天 PSB 改為多核心處理：673 MB 合成 PSB 於 2 核心環境，50% 為 10.6→8.1 秒、37% 為 12.3→9.1 秒，輸出逐位元相同。約 6 GB 真實檔案待使用者重測。
 - Safari 與 Firefox 沒有完整測試。

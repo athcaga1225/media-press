@@ -270,11 +270,19 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  await sink(header);const maskPos=pos;await sink(be(0,8));const liPos=pos;await sink(be(0,8));const liStart=pos;await sink(be(s.count,2));
  // Reserve fixed-size layer records, retaining metadata for later smart-object source updates.
  for(const r of s.records){r.bounds=r.cs.map(c=>layerBounds(r,c,f));rect(r.head,0,f);patchLargeRecord(r,f,warnings);r.headerPos=pos;let desc=r.cs.flatMap(c=>[be(c.id,2),be(0,8)]);await sink(cat(r.head,...desc,r.blend,be(r.extra.length),r.extra))}
- const weight=(r,j)=>{const c=r.cs[j],[[w,h],[nw,nh]]=r.bounds[j];return c.bytes>2&&w>0&&h>0?w*h+nw*nh:0};const workTotal=s.records.reduce((n,r)=>n+r.cs.reduce((m,c,j)=>m+weight(r,j),0),0);let workDone=0;const weighted=(w,p)=>85*(workDone+w*p/100)/Math.max(1,workTotal);
- mark('壓縮圖層像素');for(const r of s.records){layer++;for(let j=0;j<r.cs.length;j++){const c=r.cs[j];channel=c.id;const [[w,h],[nw,nh]]=r.bounds[j],start=pos;
- if(w>0&&h>0&&c.bytes>2){await sink(be(2,2));await zipRows(push=>streamPlane(source.slice(c.offset,c.offset+c.bytes),w,h,nw,nh,4,push,p=>progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+(done+1)+'/'+channels,weighted(weight(r,j),p))),sink);count++}
+ const weight=(r,j)=>{const c=r.cs[j],[[w,h],[nw,nh]]=r.bounds[j];return c.bytes>2&&w>0&&h>0?w*h+nw*nh:0};const workTotal=s.records.reduce((n,r)=>n+r.cs.reduce((m,c,j)=>m+weight(r,j),0),0);let workDone=0;
+ mark('壓縮圖層像素');const live=(r,j)=>{const c=r.cs[j],[[w,h]]=r.bounds[j];return w>0&&h>0&&c.bytes>2};
+ // Look ahead over several channels, but bound how many finished results may wait in memory.
+ const plan=options.pool?s.records.flatMap(r=>r.cs.map((c,j)=>({r,j,c})).filter(x=>live(x.r,x.j))):[];let planned=0,ahead=0,partial=0;const aheadLimit=192*1024*1024;
+ const dispatch=()=>{while(planned<plan.length){const x=plan[planned],[[w,h],[nw,nh]]=x.r.bounds[x.j],size=nw*nh;if(ahead&&ahead+size>aheadLimit)break;ahead+=size;planned++;x.c.share=0;const load=weight(x.r,x.j);
+  x.c.job=options.pool.run({offset:x.c.offset,bytes:x.c.bytes,w,h,nw,nh},p=>{const share=load*p/100;partial+=share-x.c.share;x.c.share=share;progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+(done+1)+'/'+channels,85*(workDone+partial)/Math.max(1,workTotal))})}};
+ for(const r of s.records){layer++;for(let j=0;j<r.cs.length;j++){const c=r.cs[j];channel=c.id;const [[w,h],[nw,nh]]=r.bounds[j],start=pos;
+ if(live(r,j)){dispatch();await sink(be(2,2));const chunks=c.job?await c.job:null;cancel();
+ if(chunks){for(let i=0;i<chunks.length;i++){await sink(chunks[i]);chunks[i]=null}}
+ else await zipRows(push=>streamPlane(source.slice(c.offset,c.offset+c.bytes),w,h,nw,nh,4,push,p=>progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+(done+1)+'/'+channels,85*(workDone+partial-(c.share||0)+weight(r,j)*p/100)/Math.max(1,workTotal))),sink);
+ if(c.job){ahead-=nw*nh;partial-=c.share;c.job=null}count++}
  else{check(c.bytes<=2,'空圖層通道異常');await copy(file,c.offset,c.offset+c.bytes)}
- c.outBytes=pos-start;done++;workDone+=weight(r,j);progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+done+'/'+channels,weighted(0,0))}}
+ c.outBytes=pos-start;done++;workDone+=weight(r,j);progress('圖層 '+layer+'/'+s.records.length+' · ZIP 通道 '+done+'/'+channels,85*(workDone+partial)/Math.max(1,workTotal))}}
  if((pos-liStart)%2)await sink(new Uint8Array(1));const liLength=pos-liStart;
  // Rewrite global blocks sequentially. Only replace recognized embedded assets with validated placement pairs.
  mark('處理內嵌素材');const read=async(p,n)=>new Uint8Array(await file.slice(p,p+n).arrayBuffer());
@@ -294,7 +302,7 @@ async function directPSB(file,meta,target,root,progress,dpi,depth=0,options={}){
  matches=placements.filter(x=>find(x.a,x.k==='PlLd'?id:Uint8Array.from([...id].flatMap(c=>[0,c])))>=0);check(matches.some(x=>x.k==='PlLd')&&matches.some(x=>x.k==='SoLd'),'素材配對不足');check(!matches.some(x=>find(x.a,'filterFXList')>=0),'智慧型濾鏡保留原素材');updates=matches.map(x=>sourcePatch(x.a.slice(),x.k==='SoLd',ww,hh,nw,nh));
  let child=file.slice(item.offset,item.offset+old);
  if(type==='png '){check(child.size<=128*1024*1024,'PNG 編碼資料過大');replacement=new Blob([await pngResize(child,ww,hh,nw,nh)])}
- else {let cm=await analyze(child);if(cm.format==='PSB'){let cr=await directPSB(child,cm,{width:nw,height:nh},root,(label,p)=>progress('內嵌 PSB '+label,85+p*.08),cm.dpiX||72,depth+1,options);replacement=cr.result;cleanup=cr.cleanup;for(const w of cr.warnings)warnings.add(w);assets+=cr.assets||0;retained+=cr.retained||0}
+ else {let cm=await analyze(child);if(cm.format==='PSB'){let cr=await directPSB(child,cm,{width:nw,height:nh},root,(label,p)=>progress('內嵌 PSB '+label,85+p*.08),cm.dpiX||72,depth+1,{...options,pool:null});replacement=cr.result;cleanup=cr.cleanup;for(const w of cr.warnings)warnings.add(w);assets+=cr.assets||0;retained+=cr.retained||0}
  else{let cr=await processPSD(child,f,cm.dpiX||72);replacement=cr.blob;for(const w of cr.warnings)warnings.add(w);assets+=cr.stats.assets;retained+=cr.stats.retained}}
  }catch(e){if(batchCancelled)throw e;replacement=null;if(cleanup)await cleanup().catch(()=>{});cleanup=null;warnings.add('內嵌素材保留：'+e.message)}}
  if(replacement&&replacement.size>=old){if(cleanup)await cleanup();cleanup=null;replacement=null;warnings.add('內嵌素材縮小後未節省容量，保留原素材')}
@@ -339,7 +347,7 @@ async function largeBatch(file,meta,target,root,progress,output=false,dpi=72,dry
 
 
 let batchActive=false,batchCancelled=false;
-export {patchArtboard,analyze,dimensions,estimatePSBSize,scanLarge,cachedSource,directPSB,processPSD,inspectLabStorage,deleteIdleOutput};
+export {streamPlane,zipRows,patchArtboard,analyze,dimensions,estimatePSBSize,scanLarge,cachedSource,directPSB,processPSD,inspectLabStorage,deleteIdleOutput};
 export function beginPSB(){batchActive=true;batchCancelled=false}
 export function cancelPSB(){batchCancelled=true}
 export function endPSB(){batchActive=false;batchCancelled=false}
