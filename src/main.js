@@ -104,7 +104,7 @@ function setMode(next,animate=true) {
   $('.workspace').classList.toggle('convert-mode', mode === 'convert');
   $('#svg-summary').hidden = mode !== 'svg';
   $('.preserve').hidden = mode !== 'convert'; $('#preserve-note').hidden = mode === 'svg';
-  $('.engine-note').hidden=mode==='compress'&&unrestricted(); $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。';
+  $('.engine-note').hidden=mode==='compress'&&unrestricted(); $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具（約 10 MB），之後會存在瀏覽器中重複使用。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? IMAGE_OUTPUT_NOTE : '動畫輸出不含音訊。';
   restoreMode();message(''); updateCompressionSettings(); render(); if(animate)fadeSettings();
 }

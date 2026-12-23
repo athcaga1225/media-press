@@ -3,6 +3,7 @@ import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates, useFastVid
 import { optimizeGifCandidates } from './gif-optimizer.js';
 import { decodeHeic, isHeicFile } from './heic.js';
 import { imageOutput } from './image-output.js';
+import { withEngineFile } from './engine-cache.js';
 const ANIMATED_PNG = '這是動態 PNG（APNG），壓縮後會變成單張圖片，因此未處理。原檔未變更。';
 let ffmpeg, loadPromise;
 let logs = [];
@@ -25,11 +26,17 @@ async function getEngine(signal, report) {
       state.last = performance.now();
       state.report(`${state.label} · 已讀取 ${Number(frame[1]) + 1} 個影格（${Math.max(0, Number(frame[2])).toFixed(1)}${state.duration > 0 ? ` / ${state.duration.toFixed(1)}` : ''} 秒）`);
     });
-    const response = await fetch(`${import.meta.env.BASE_URL}engine/ffmpeg-core.wasm.bin`, { signal });
-    if (!response.ok) throw new Error('無法載入轉檔工具。請確認網路連線後再試。');
-    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-    const wasmURL = URL.createObjectURL(await new Response(stream, { headers: { 'Content-Type': 'application/wasm' } }).blob());
-    try { await f.load({ coreURL: new URL(`${import.meta.env.BASE_URL}engine/ffmpeg-core.js`, location.href).href, wasmURL }); }
+    // The version in the URL replaces the stored copy whenever the engine package is updated.
+    const engineURL = name => new URL(`${import.meta.env.BASE_URL}engine/${name}?v=${__ENGINE_VERSION__}`, location.href).href;
+    const wasm = await withEngineFile(engineURL('ffmpeg-core.wasm.bin'), signal, async bytes => {
+      const blob = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } }).blob();
+      const magic = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      if (String.fromCharCode(...magic) !== '\0asm') throw new Error('轉檔工具檔案不完整，請重新整理頁面後再試。');
+      return blob;
+    });
+    check(signal);
+    const wasmURL = URL.createObjectURL(wasm);
+    try { await f.load({ coreURL: engineURL('ffmpeg-core.js'), wasmURL }); }
     finally { URL.revokeObjectURL(wasmURL); }
     return f;
   })().catch(e => { stopEngine(); throw e; });
