@@ -614,6 +614,10 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .settings .image-output-field[hidden]{display:none}
 .workspace .settings .image-output-field .field-label{margin:0;white-space:nowrap}
 .workspace .settings .image-output-field .full-select{width:148px;height:36px;min-height:36px;font-size:14px}
+.workspace .settings .has-auto-download{position:relative}
+.workspace .settings .auto-download{position:absolute;z-index:1;right:0;top:-2px;display:flex;align-items:center;gap:6px;min-height:28px;font-size:12px;line-height:1.5;color:#514f59;cursor:pointer;white-space:nowrap}
+.workspace .settings .auto-download input{width:16px;height:16px;margin:0;accent-color:var(--blue);cursor:pointer}
+.keyboard-navigation .workspace .settings .auto-download input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* Mobile: once files are queued, keep the primary action reachable at the bottom edge. */
 .start-summary{display:none}
 @media(max-width:720px){

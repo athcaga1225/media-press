@@ -35,9 +35,10 @@
     <div id="svg-summary" hidden><p>寬度留空時使用 SVG 原始尺寸，再依倍率等比例放大。PNG 無損編碼，依指定尺寸輸出。</p></div>
   </div>
   </div><div class="process-group"><p id="ready-hint" class="ready-hint" hidden>請先加入檔案</p><p id="start-summary" class="start-summary"></p><button id="start" type="submit" class="button primary start" aria-describedby="ready-hint" disabled><i data-lucide="minimize-2" aria-hidden="true"></i><span>請先加入檔案</span></button><button id="cancel" type="button" class="text-button cancel" hidden>停止處理</button></div>
-  <div class="processing-help">
+  <div class="processing-help has-auto-download">
+    <label class="auto-download"><input id="auto-download" type="checkbox"><span>完成後自動下載</span></label>
     <details class="settings-details" aria-labelledby="processing-help-title"><summary id="processing-help-title"><svg class="help-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.4-3 4M12 17h.01"/></svg><span>處理說明</span></summary>
-      <div class="settings-explanation"><p class="field-note">截圖可直接貼上（Ctrl／Command＋V）。</p><p id="output-note" class="field-note">輸出格式適用於 JPG、PNG、WebP、HEIC 圖片；影片、GIF 與 WebP 動畫一律保留原格式。HEIC 選「保留原格式」時會轉成 JPG。透明圖片轉成 JPG 時，透明處會變成白色。</p><p id="preserve-note" class="field-note"></p><div class="notice"><i data-lucide="info" aria-hidden="true"></i><p>無法符合目標大小時<span>會標示「未達標」，並提供本次最小的處理結果下載。</span></p></div><p class="engine-note">首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。</p><p id="target-help" class="unit-note">輸出以不超過目標大小為原則。1 KB = 1,000 bytes。</p></div>
+      <div class="settings-explanation"><p class="field-note">自動下載時，單一檔案直接下載，多個檔案合併為一個 ZIP。</p><p class="field-note">截圖可直接貼上（Ctrl／Command＋V）。</p><p id="output-note" class="field-note">輸出格式適用於 JPG、PNG、WebP、HEIC 圖片；影片、GIF 與 WebP 動畫一律保留原格式。HEIC 選「保留原格式」時會轉成 JPG。透明圖片轉成 JPG 時，透明處會變成白色。</p><p id="preserve-note" class="field-note"></p><div class="notice"><i data-lucide="info" aria-hidden="true"></i><p>無法符合目標大小時<span>會標示「未達標」，並提供本次最小的處理結果下載。</span></p></div><p class="engine-note">首次處理影片或動畫時，需下載轉檔工具。較大的檔案建議使用電腦版 Chrome 或 Edge。</p><p id="target-help" class="unit-note">輸出以不超過目標大小為原則。1 KB = 1,000 bytes。</p></div>
     </details>
   </div>
 </form>

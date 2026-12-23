@@ -154,6 +154,16 @@ try {
     await link.waitFor({timeout:15000});
     assert.equal(await link.evaluate(async a=>(await(await fetch(a.href)).blob()).type),mime);
   }
+  // Automatic download is opt-in and produces exactly one download per run.
+  await convertPage.locator('#auto-download').check();
+  const png={mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')};
+  await convertPage.locator('#clear').click();
+  await convertPage.locator('#file-input').setInputFiles({name:'one.png',...png});
+  let [autoFile]=await Promise.all([convertPage.waitForEvent('download',{timeout:15000}),convertPage.locator('#start').click()]);
+  assert.equal(autoFile.suggestedFilename(),"one.jpg");
+  await convertPage.locator('#file-input').setInputFiles([{name:'two.png',...png},{name:'three.png',...png}]);
+  [autoFile]=await Promise.all([convertPage.waitForEvent('download',{timeout:15000}),convertPage.locator('#start').click()]);
+  assert.equal(autoFile.suggestedFilename(),"media-press-results.zip");
   await convertPage.close();
   // Native preview opens the actual output Blob, not the original input.
   const previewPage=await browser.newPage({viewport:{width:1440,height:900}});

@@ -19,7 +19,7 @@ const rememberSettings=()=>{if(mode==='psd')return;saveMode();storeSettings(mode
 import {elapsedText} from './elapsed.js';
 import { isHeicFile } from './heic.js';
 import { imageOutput } from './image-output.js';
-import { loadSettings, storeSettings } from './saved-settings.js';
+import { loadSettings, storeSettings, loadAutoDownload, storeAutoDownload } from './saved-settings.js';
 const PAGE_TITLE = document.title, IMAGE_OUTPUT_NOTE = document.querySelector('#output-note').textContent;
 let batch = null; // { index, total } while a multi-file run is active.
 // Fingerprint of the settings that affect output, so finished files are not re-encoded needlessly.
@@ -253,6 +253,7 @@ $('#settings-form').onsubmit = async e => {
     if (!signal.aborted) message('');
   } finally { clearInterval(timer);activeItem=null;removeAfterStop=null;busy = false; batch = null;
     document.title = document.hidden && !signal.aborted ? '處理完成 — 小一點' : PAGE_TITLE; render(); }
+  if (!signal.aborted && $('#auto-download').checked) downloadFinished(queue);
 };
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
 $('.tool-tabs').addEventListener('keydown', e => {
@@ -280,13 +281,25 @@ if (location.hash === '#svg') setMode('svg',false);
 if (location.hash === '#psd') setMode('psd',false);
 
 
-$('#download-zip').onclick = async () => {
+$('#auto-download').checked = loadAutoDownload();
+$('#auto-download').onchange = e => storeAutoDownload(e.target.checked);
+// One download per run: browsers block or prompt for several automatic downloads.
+function downloadFinished(items) {
+  const ready = items.filter(item => files.includes(item) && item.result?.blob && !item.error);
+  if (ready.length > 1) return downloadZip(ready);
+  if (!ready.length) return;
+  const link = document.createElement('a');
+  link.href = ready[0].resultUrl; link.download = resultFilename(ready[0]);
+  document.body.append(link); link.click(); link.remove();
+}
+$('#download-zip').onclick = () => downloadZip(files);
+async function downloadZip(items) {
   if (busy) return;
   busy = packing = true; controller = new AbortController();
   $('#zip-status').textContent = '正在準備 ZIP…'; sync();
   $('#cancel').textContent = '取消打包';
   try {
-    const { blob, count } = await createResultZip(files, controller.signal, (done, total) => { $('#zip-status').textContent = `正在打包 ${done} / ${total} 個檔案…`; });
+    const { blob, count } = await createResultZip(items, controller.signal, (done, total) => { $('#zip-status').textContent = `正在打包 ${done} / ${total} 個檔案…`; });
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = 'media-press-results.zip'; document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -296,7 +309,7 @@ $('#download-zip').onclick = async () => {
   } finally {
     busy = packing = false; $('#cancel').textContent = '停止處理'; sync();
   }
-};
+}
 
 // Selects can match :focus-visible even after a mouse click. Track Tab navigation
 // so pointer users do not get duplicate rings on a field and its unit selector.

@@ -26,3 +26,6 @@ export function loadSettings() {
 export function storeSettings(settings) {
   try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(settings))); } catch {}
 }
+const AUTO_KEY = 'media-press-auto-download';
+export function loadAutoDownload() { try { return localStorage.getItem(AUTO_KEY) === '1'; } catch { return false; } }
+export function storeAutoDownload(on) { try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch {} }
