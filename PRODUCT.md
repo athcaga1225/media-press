@@ -5,7 +5,9 @@ web
 ## Product Purpose
 繁體中文線上媒體壓縮與轉檔，參考 ezgif.com。使用者指定目標大小，系統實際量測輸出並報告是否達標。
 ## Capabilities and Constraints
-壓縮 JPG、PNG、WebP、GIF、MP4；MP4、MOV 轉 WebP、GIF。
+壓縮 JPG、PNG、WebP、HEIC、GIF、MP4；JPG、PNG、WebP、HEIC 可轉為 JPG、PNG 或 WebP；MP4、MOV 轉 WebP、GIF；SVG 轉 PNG；PSD、PSB 等比例縮小並保留圖層。
+動態圖片不得變成單張：GIF、動態 WebP 保留原格式，APNG 拒絕處理。
+完成後可自動下載：單檔直接下載，多檔打包成一個 ZIP。
 使用者確認：保留原始尺寸、影格率；做不到指定大小就提示。保留完整片長。
 KB = 1000 bytes。不得偽造成功、進度或結果。
 ## Stack
