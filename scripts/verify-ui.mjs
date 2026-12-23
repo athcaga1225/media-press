@@ -142,6 +142,19 @@ try {
     assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
     await page.close();
   }
+  // Image format conversion must produce real files of the chosen type.
+  const convertPage=await browser.newPage({viewport:{width:1440,height:900}});
+  await convertPage.goto(url,{waitUntil:'load'});
+  await convertPage.waitForFunction(()=>Boolean(document.querySelector('#dropzone .upload-icon svg')));
+  await convertPage.locator('#file-input').setInputFiles({name:'dot.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
+  for(const [format,mime] of [['webp','image/webp'],['jpg','image/jpeg']]){
+    await convertPage.locator('#image-output').selectOption(format);
+    await convertPage.locator('#start').click();
+    const link=convertPage.locator('#queue a.download[download="dot.'+format+'"]');
+    await link.waitFor({timeout:15000});
+    assert.equal(await link.evaluate(async a=>(await(await fetch(a.href)).blob()).type),mime);
+  }
+  await convertPage.close();
   // Native preview opens the actual output Blob, not the original input.
   const previewPage=await browser.newPage({viewport:{width:1440,height:900}});
   await previewPage.goto(url,{waitUntil:'load'});

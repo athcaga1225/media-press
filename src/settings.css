@@ -258,7 +258,8 @@ html:not(.keyboard-navigation) .compression-options input:focus-visible+span{out
   .workspace .settings .target-controls{gap:8px}
   .workspace .settings .presets button{height:40px}
 }
-.workspace:not(.convert-mode) .settings #output-note{display:none}
+.workspace.svg-mode .settings #output-note{display:none}
+.workspace .settings .settings-explanation>.field-note{margin:0;font-size:12px;line-height:1.5;max-width:none}
 .workspace .settings .processing-help #output-note{margin:0}
 .workspace .settings #output-field .compression-options span{font-size:14px}
 @media(min-width:721px){
@@ -609,6 +610,10 @@ header .brand b span{display:inline-flex;align-items:center;align-self:center;li
 .workspace .queue .compact-result.convert-result{gap:4px 8px}
 .workspace .queue .compact-result .inline-result-time{margin:0;line-height:1.5;font-variant-numeric:tabular-nums}
 
+.workspace .settings .image-output-field{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.workspace .settings .image-output-field[hidden]{display:none}
+.workspace .settings .image-output-field .field-label{margin:0;white-space:nowrap}
+.workspace .settings .image-output-field .full-select{width:148px;height:36px;min-height:36px;font-size:14px}
 /* Mobile: once files are queued, keep the primary action reachable at the bottom edge. */
 .start-summary{display:none}
 @media(max-width:720px){

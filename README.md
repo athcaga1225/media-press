@@ -95,3 +95,7 @@ MP4／MOV 支援 500,000,000 bytes 以內的輸入。FFmpeg 透過 WORKERFS 直�
 - HEIC／HEIF 在「壓縮檔案」分頁轉成 JPG 再壓縮。Safari 使用內建解碼；其他瀏覽器延遲載入 libheif worker。Display P3 照片轉換為 sRGB，方向依檔案資訊套用，上限 4,000 萬像素，輸出不含 EXIF／GPS。
 - 輸出設定（目標大小、壓縮程度、輸出格式、SVG 倍率與背景）存在 localStorage，不儲存檔名或媒體。SVG 輸出寬度不記憶。
 - 720px 以下加入檔案後，主要按鈕固定於畫面底部，檔案操作按鈕為 44px。
+
+## 圖片互轉
+
+「壓縮檔案」的輸出格式可選保留原格式、JPG、PNG 或 WebP，適用於靜態 JPG／PNG／WebP／HEIC，並與指定大小或壓縮程度併用。GIF、影片與動態 WebP 保留原格式，APNG 不處理。透明圖片轉 JPG 時以白色填底。先由瀏覽器解碼以套用方向與色彩描述檔，再編碼。`src/image-output.js` 決定各檔案的輸出格式。
