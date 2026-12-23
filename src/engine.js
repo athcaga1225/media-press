@@ -1,7 +1,8 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { searchQuality, formatBytes, boundedCandidateCache, mp4Rates, useFastVideoWebp, searchVideoWebp } from './search.js';
 import { optimizeGifCandidates } from './gif-optimizer.js';
-import { decodeHeic, isHeicFile } from './heic.js';
+import { isHeicFile } from './heic.js';
+import { canvasBlob, drawStill, encodeStill } from './still-encode.js';
 import { imageOutput } from './image-output.js';
 import { withEngineFile } from './engine-cache.js';
 const ANIMATED_PNG = '這是動態 PNG（APNG），壓縮後會變成單張圖片，因此未處理。原檔未變更。';
@@ -65,41 +66,26 @@ export async function isAnimatedPng(file) {
   }
   return false;
 }
-async function drawImageFile(file, signal, background) {
-  const image = await (isHeicFile(file.name) ? decodeHeic(file, signal) : createImageBitmap(file));
-  if (signal.aborted) { image.close(); check(signal); }
-  if (image.width * image.height > 40000000) { image.close(); throw new Error('圖片超過 4,000 萬像素，請改用較小的檔案。'); }
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width; canvas.height = image.height;
-  const ctx = canvas.getContext('2d');
-  if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-  ctx.drawImage(image, 0, 0); image.close();
-  return canvas;
-}
 // Decode in the browser first so orientation and color profiles are applied before PNG optimization.
-async function toPngFile(file, signal, report) {
+async function toPngFile(file, signal, report, maxSide) {
   report('正在轉換為 PNG…');
-  const canvas = await drawImageFile(file, signal);
+  const { canvas, width, height, resized } = await drawStill(file, { maxSide }, signal);
   try {
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const blob = await canvasBlob(canvas, 'image/png');
     check(signal);
     if (!blob) throw new Error('瀏覽器可用記憶體不足，無法轉成 PNG。請改用較小的檔案。');
-    return new File([blob], 'converted.png', { type: 'image/png' });
+    return { file: new File([blob], 'converted.png', { type: 'image/png' }), ...(resized ? { resized, width, height } : {}) };
   } finally { canvas.width = canvas.height = 1; }
 }
-async function canvasCompress(file, type, target, signal, report, quality = .8, maxQuality = .98) {
-  // JPG has no transparency; without a fill, transparent pixels would turn black.
-  const canvas = await drawImageFile(file, signal, type === 'jpg' ? '#fff' : null);
-  try {
-    const encode = async (quality, attempt) => {
-      check(signal); report(`正在嘗試第 ${attempt} 組壓縮設定，尺寸 ${canvas.width} × ${canvas.height} px…`);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, `image/${type === 'jpg' ? 'jpeg' : type}`, quality));
-      if (!blob || blob.type !== `image/${type === 'jpg' ? 'jpeg' : type}`) throw new Error('此瀏覽器無法輸出這個格式，請改用最新版 Chrome 或 Edge。');
-      return { blob, size: blob.size };
-    };
-    const result = target === null ? await encode(quality, 1) : await searchQuality(encode, target, .01, maxQuality);
-    check(signal); return result;
-  } finally { canvas.width = canvas.height = 1; }
+async function exceedsSide(file, maxSide) {
+  const image = await createImageBitmap(file);
+  try { return Math.max(image.width, image.height) > maxSide; } finally { image.close(); }
+}
+/** JPG and WebP stills need no shared engine, so several can be encoded at the same time. */
+export async function canRunInParallel(file, output) {
+  if (imageOutput(file.name, 'jpg') !== 'jpg') return false;
+  const format = output === 'original' ? file.name.split('.').pop().toLowerCase() : output;
+  return format !== 'png' && !await isAnimated(file);
 }
 async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
   if (!('ImageDecoder' in window) || !await ImageDecoder.isTypeSupported('image/webp')) throw new Error('此瀏覽器無法讀取 WebP 動畫。請改用最新版 Chrome 或 Edge，或選擇 GIF／MP4 檔案。');
@@ -130,14 +116,14 @@ async function decodeAnimatedWebp(file, f, signal, report, cleanup) {
     return { args: ['-f', 'concat', '-safe', '0', '-i', 'frames.txt'], count };
   } finally { decoder.close(); }
 }
-export async function processMedia(file, output, target, signal, report, { level = 'balanced', webpStrategy = 'auto' } = {}) {
+export async function processMedia(file, output, target, signal, report, { level = 'balanced', webpStrategy = 'auto', maxSide = 0, imagePool = null } = {}) {
   const extension = file.name.split('.').pop().toLowerCase();
   const chosen = imageOutput(file.name, output);
   if (['jpg', 'png', 'webp'].includes(chosen) && imageOutput(file.name, 'jpg') === 'jpg') {
     if (extension === 'png' && await isAnimatedPng(file)) throw new Error(ANIMATED_PNG);
-    if (extension === 'webp' && await isAnimated(file)) output = 'original';
+    if (extension === 'webp' && await isAnimated(file)) { output = 'original'; maxSide = 0; }
     else if (chosen === 'png' && extension !== 'png') {
-      const { unchanged, ...result } = await processMedia(await toPngFile(file, signal, report), 'original', target, signal, report, { level });
+      const { unchanged, ...result } = await toPngFile(file, signal, report, maxSide).then(async ({ file: png, ...size }) => ({ ...await processMedia(png, 'original', target, signal, report, { level }), ...size }));
       return { ...result, convertedTo: 'png', ...(unchanged ? { lossless: true } : {}) };
     } else output = chosen === (extension === 'jpeg' ? 'jpg' : extension) ? 'original' : chosen;
   }
@@ -147,16 +133,26 @@ export async function processMedia(file, output, target, signal, report, { level
   const quality = { high: .9, balanced: .8, small: .65 }[level] ?? .8;
   if (automatic && (['mp4', 'mov'].includes(extension) || !['jpg', 'png', 'webp', 'gif'].includes(format))) throw new Error('不指定大小模式僅支援 JPG、PNG、WebP、GIF 圖片。影片請使用指定大小模式。');
   const finish = result => {
-    if (sameFormat && file.size <= result.size) result = { blob: file, size: file.size, met: automatic || file.size <= target, unchanged: true };
+    if (sameFormat && !result.resized && file.size <= result.size) result = { blob: file, size: file.size, met: automatic || file.size <= target, unchanged: true };
     return { ...result, format, ...(convertedTo ? { convertedTo } : {}), ...(automatic ? { unbounded: true, met: true } : {}) };
   };
   check(signal);
-  if (!automatic && sameFormat && file.size <= target) return { blob: file, size: file.size, met: true, format, unchanged: true };
+  const still = imageOutput(file.name, 'jpg') === 'jpg' && !(extension === 'webp' && await isAnimated(file));
+  if (!still) maxSide = 0;
+  if (extension === 'png' && format === 'png' && maxSide && !await isAnimatedPng(file) && await exceedsSide(file, maxSide)) {
+    const { file: png, ...size } = await toPngFile(file, signal, report, maxSide);
+    const { unchanged, ...result } = await processMedia(png, 'original', target, signal, report, { level });
+    return { ...result, ...size };
+  }
+  if (!automatic && sameFormat && file.size <= target && !(maxSide && extension !== 'png' && await exceedsSide(file, maxSide))) return { blob: file, size: file.size, met: true, format, unchanged: true };
   if (extension === 'png' && await isAnimatedPng(file)) throw new Error(ANIMATED_PNG);
   const animated = await isAnimated(file);
   if (['jpg', 'webp'].includes(format) && !animated && !['mp4', 'mov'].includes(extension)) {
     // A format change should not inflate a small source just to fill the allowed size.
-    return finish(await canvasCompress(file, format, target, signal, report, quality, convertedTo ? .92 : .98));
+    const options = { type: format, target, quality, maxQuality: convertedTo ? .92 : .98, maxSide };
+    const result = await imagePool?.run({ file, options }) ?? await encodeStill(file, options, signal);
+    check(signal);
+    return finish(result);
   }
   if (extension === 'gif' && format === 'gif') {
     const result = await optimizeGifCandidates([file], automatic ? Infinity : target, signal, report, { original: true });

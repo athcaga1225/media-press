@@ -154,6 +154,15 @@ try {
     await link.waitFor({timeout:15000});
     assert.equal(await link.evaluate(async a=>(await(await fetch(a.href)).blob()).type),mime);
   }
+  // Downscaling follows the chosen longest side, also when several files run at once.
+  const wide=await convertPage.evaluate(async()=>{const c=new OffscreenCanvas(1000,500);c.getContext('2d').fillRect(0,0,1000,500);return [...new Uint8Array(await(await c.convertToBlob({type:'image/png'})).arrayBuffer())]});
+  await convertPage.locator('#clear').click();
+  await convertPage.locator('#image-size').selectOption('800');
+  await convertPage.locator('#file-input').setInputFiles(['a','b','c'].map(n=>({name:n+'.png',mimeType:'image/png',buffer:Buffer.from(wide)})));
+  await convertPage.locator('#start').click();
+  await convertPage.waitForFunction(()=>document.querySelectorAll('#queue a.download').length===3,null,{timeout:20000});
+  assert.deepEqual(await convertPage.evaluate(async()=>{const o=[];for(const a of document.querySelectorAll('#queue a.download')){const m=await createImageBitmap(await(await fetch(a.href)).blob());o.push(a.download+' '+m.width+'x'+m.height)}return o}),['a.jpg 800x400','b.jpg 800x400','c.jpg 800x400']);
+  await convertPage.locator('#image-size').selectOption('0');
   // Automatic download is opt-in and produces exactly one download per run.
   await convertPage.locator('#auto-download').check();
   const png={mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')};

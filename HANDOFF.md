@@ -14,7 +14,7 @@
 
 ## 使用者已確認的產品規則
 
-1. 指定大小時保留原始像素尺寸、影格率與完整片長；無法達標就明確標示「未達標」，仍可下載本次最小結果。不得自動縮放、降 FPS、裁切或偽造大小與進度。
+1. 指定大小時保留原始像素尺寸、影格率與完整片長（使用者自己選擇「最長邊」時才縮小圖片，預設關閉）；無法達標就明確標示「未達標」，仍可下載本次最小結果。不得自動縮放、降 FPS、裁切或偽造大小與進度。
 2. KB／MB 為十進位。快捷值 150 KB、400 KB、1 MB。壓縮分頁首次使用預設 150 KB，影片轉檔預設 400 KB，之後記住使用者設定。
 3. 圖片有「指定大小」與「不指定大小」，切換時版面與按鈕不移動。
 4. 批次不限檔案數，逐檔處理。保留原檔名，轉檔只替換副檔名；ZIP 內重名放到不同資料夾。
@@ -54,6 +54,7 @@
 - `index.html`：四個分頁的結構與說明文字。
 - `src/main.js`：分頁、清單、設定、處理流程、下載。
 - `src/engine.js`：Canvas／FFmpeg 編碼。`src/engine-cache.js`：FFmpeg 工具快取，網址帶套件版本。
+- `src/still-encode.js`、`src/image-worker.js`：靜態圖片解碼、縮小與 JPG／WebP 編碼，可同時處理多張；共用 `src/psd-pool.js` 的排程。
 - `src/image-output.js`：決定各圖片的輸出格式。`src/heic.js`、`src/heic-worker.js`：HEIC 解碼、色域與背景執行。
 - `src/saved-settings.js`：localStorage 設定，讀取時會驗證。不記 SVG 寬度、檔名與媒體。
 - `src/gif-optimizer.js`、`src/search.js`、`src/limits.js`、`src/archive.js`、`src/svg.js`、`src/elapsed.js`。

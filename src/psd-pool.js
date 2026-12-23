@@ -1,5 +1,8 @@
 // Runs layer channels on several CPU cores. Results are consumed in file order by the caller.
 export const poolSize = cores => Math.max(1, Math.min(6, (cores || 2) - 1));
+/** JPG / WebP stills: fewer jobs on low-memory devices, since each holds a full decoded picture. */
+export const imagePoolSize = (cores, memory) => Math.max(1, Math.min(memory && memory <= 4 ? 2 : 4, cores > 2 ? cores - 1 : cores || 2));
+export const createImagePool = size => createChannelPool(null, size, () => new Worker(new URL('./image-worker.js', import.meta.url), { type: 'module' }));
 export function createChannelPool(file, size = poolSize(globalThis.navigator?.hardwareConcurrency), make = () => new Worker(new URL('./psd-worker.js', import.meta.url), { type: 'module' })) {
   const jobs = new Map(), waiting = [], idle = [], workers = [];
   let nextId = 0, broken = false, closed = null;
