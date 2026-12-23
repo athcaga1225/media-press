@@ -16,6 +16,13 @@ const settingIds=['target','unit','compression-level','svg-width','svg-scale','s
 const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
 const restoreMode=()=>{let saved=modeSettings.get(mode);if(!saved)return;for(const [id,v] of Object.entries(saved.values))$('#'+id).value=v;for(const n of document.querySelectorAll('[name="compression-method"]'))n.checked=n.value===saved.method;updatePresets()};
 import {elapsedText} from './elapsed.js';
+const PAGE_TITLE = document.title;
+let batch = null; // { index, total } while a multi-file run is active.
+// Fingerprint of the settings that affect output, so finished files are not re-encoded needlessly.
+const settingsKey = () => JSON.stringify(mode === 'svg' ? ['svg-width', 'svg-scale', 'svg-background'].map(id => $('#' + id).value)
+  : unrestricted() ? ['auto', $('#compression-level').value]
+  : [mode === 'compress' ? 'original' : $('#output').value, Number($('#target').value) * Number($('#unit').value)]);
+const pendingFiles = () => { const key = settingsKey(); return files.filter(item => !item.result || item.error || item.settingsKey !== key); };
 const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
 const unrestricted = () => mode === 'compress' && document.querySelector('[name="compression-method"]:checked').value === 'auto';
 const acceptedExtensions = () => unrestricted() ? extensions.compress.filter(e => e !== 'mp4') : extensions[mode];
@@ -48,7 +55,7 @@ function sync() {
   $('#output').disabled = busy || mode !== 'convert';
   document.querySelectorAll('[name="video-output"]').forEach(node => { node.disabled = busy || mode !== 'convert'; node.checked = node.value === $('#output').value; });
   $('#start').classList.toggle('is-empty', !files.length && !busy && !packing);
-  $('#start span').textContent = packing ? '正在打包…' : busy ? '處理中…' : !files.length ? '請先加入檔案' : mode === 'compress' ? '開始壓縮' : mode === 'svg' ? '轉成 PNG' : '開始轉檔';
+  $('#start span').textContent = packing ? '正在打包…' : busy ? (batch?.total > 1 ? `處理中 ${batch.index} / ${batch.total}` : '處理中…') : !files.length ? '請先加入檔案' : !pendingFiles().length ? '重新處理' : mode === 'compress' ? '開始壓縮' : mode === 'svg' ? '轉成 PNG' : '開始轉檔';
 }
 function updateCompressionSettings() {
   const automatic = unrestricted();
@@ -105,9 +112,12 @@ function render() {
   for (const item of files) {
     const row = document.createElement('article'); row.className = 'file-row' + (item.processing ? ' processing' : '') + (!item.status && !item.result ? ' queued' : '');
     const isVideo = isVideoFile(item.file.name), largeVideo = isVideo && item.file.size > LARGE_VIDEO;
-    const thumb = document.createElement(largeVideo ? 'div' : isVideo ? 'video' : 'img'); thumb.className = 'thumbnail';
-    if (largeVideo) { thumb.classList.add('large-media'); thumb.append(icon('film')); thumb.setAttribute('aria-label', '大型影片'); }
+    // Reuse the decoded thumbnail; rebuilding it on every status change reloads each source file.
+    const thumb = item.thumb || document.createElement(largeVideo ? 'div' : isVideo ? 'video' : 'img'); thumb.className = 'thumbnail';
+    if (item.thumb) { if (largeVideo) thumb.classList.add('large-media'); }
+    else if (largeVideo) { thumb.classList.add('large-media'); thumb.append(icon('film')); thumb.setAttribute('aria-label', '大型影片'); }
     else { thumb.src = item.url; if (!isVideo) { thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; } else { thumb.muted = true; thumb.preload = 'metadata'; } }
+    item.thumb = thumb;
     const body = document.createElement('div'); body.className = 'file-details';
     const name = document.createElement('p'); name.className = 'file-name'; name.textContent = item.file.name; name.title = item.file.name;
     const meta = document.createElement('p'); meta.className = 'file-meta'; meta.textContent = formatBytes(item.file.size);
@@ -177,30 +187,48 @@ drop.addEventListener('click', event => {
 for (const event of ['dragover', 'dragenter']) drop.addEventListener(event, e => { e.preventDefault(); if (!busy) drop.classList.add('dragging'); });
 for (const event of ['dragleave', 'drop']) drop.addEventListener(event, e => { e.preventDefault(); drop.classList.remove('dragging'); });
 drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+// A file dropped outside the frame would otherwise make the browser leave the page and lose the queue.
+const hasFiles = transfer => [...(transfer?.types || [])].includes('Files');
+document.addEventListener('dragover', e => { if (hasFiles(e.dataTransfer)) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e.dataTransfer) || e.defaultPrevented) return;
+  e.preventDefault(); if (mode !== 'psd') addFiles(e.dataTransfer.files);
+});
+document.addEventListener('paste', e => {
+  const pasted = [...(e.clipboardData?.files || [])];
+  if (!pasted.length || busy || mode === 'psd') return;
+  e.preventDefault(); addFiles(pasted);
+});
+window.addEventListener('beforeunload', e => { if (busy || psdBusy()) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !batch) document.title = PAGE_TITLE; });
 $('#clear').onclick = () => { files.forEach(release); files = []; fileFeedback(''); message(''); render(); };
 for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { const kb=Number(b.dataset.size); $('#unit').value = kb>=1000?'1000000':'1000'; $('#target').value = String(kb>=1000?kb/1000:kb); updatePresets(); };
-function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); }
+function updatePresets() { document.querySelectorAll('[data-size]').forEach(b => { const selected = Number(b.dataset.size) === Number($('#target').value) * Number($('#unit').value) / 1000; b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected)); }); sync(); }
 $('#target').oninput = $('#unit').onchange = updatePresets;
 for (const node of document.querySelectorAll('[name="compression-method"]')) node.onchange = () => { fileFeedback(''); updateCompressionSettings(); };
+for (const event of ['input', 'change']) $('#settings-form').addEventListener(event, sync);
 $('#cancel').onclick = () => { controller?.abort(); if (!packing) { stopEngine(); message('正在停止處理。已完成的檔案仍可下載。');if(activeItem)render(); } };
 $('#settings-form').onsubmit = async e => {
   e.preventDefault(); if (busy || !files.length || (unrestricted() && files.some(item => isVideoFile(item.file.name)))) return;
   let target = null; try { if (mode !== 'svg' && !unrestricted()) target = targetBytes($('#target').value, $('#unit').value); } catch (e) { message(e.message); return; }
   const output = mode === 'compress' ? 'original' : $('#output').value;
+  const pending = pendingFiles(), queue = pending.length ? pending : [...files], key = settingsKey();
+  batch = { index: 0, total: queue.length };
   busy = true; removeAfterStop=null; controller = new AbortController(); const signal = controller.signal;
   const timer=setInterval(()=>{if(activeItem)for(const n of document.querySelectorAll('[data-elapsed-id]'))if(n.dataset.elapsedId===activeItem.id)n.textContent='已耗時 '+elapsedText(performance.now()-activeItem.started)},1000);
   let completed = 0;
   message('正在處理檔案，請保持此頁面開啟。'); render();
   try {
-    for (const item of files) {
+    for (const item of queue) {
       if (signal.aborted) break;
+      batch.index++; document.title = `處理中 ${batch.index}/${batch.total} — 小一點`;
       if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
       activeItem=item;item.started=performance.now();item.elapsedMs=null;item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
         const report = text => { item.status = text; }; // Keep encoder diagnostics internal; show only the stable processing state.
         const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value });
         if (signal.aborted) throw new DOMException('已停止', 'AbortError');
-        item.result = result; item.resultUrl = URL.createObjectURL(result.blob);
+        item.result = result; item.settingsKey = key; item.resultUrl = URL.createObjectURL(result.blob);
         const reduction = Math.round((1 - result.size / item.file.size) * 100);
         item.status = mode==='convert' ? `${result.met?'已達標':'未達標'}${!result.met?'。仍超過目標大小，可下載本次最小的處理結果。':''}` : result.converted ? `已轉檔 · ${result.width} × ${result.height} px · ${formatBytes(result.size)} · PNG` : result.unbounded ? `${result.unchanged ? '保留原檔，未找到更小的結果' : '已壓縮'} · ${formatBytes(result.size)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.lossless ? ' · 無損編碼' : ''}` : `${result.met ? '已達標' : '未達標'} · ${formatBytes(result.size)} / 目標 ${formatBytes(target)}${reduction > 0 ? ` · 減少 ${reduction}%` : ''}${result.unchanged ? ' · 保留原檔' : ''}${result.lossless ? ' · 無損編碼' : ''}${!result.met ? '。仍超過目標大小，可下載本次最小的處理結果。' : ''}`;
         completed++;
@@ -211,7 +239,8 @@ $('#settings-form').onsubmit = async e => {
     }
     if(signal.aborted)message('已停止處理。已完成的檔案仍可下載。');
     if (!signal.aborted) message('');
-  } finally { clearInterval(timer);activeItem=null;removeAfterStop=null;busy = false; render(); }
+  } finally { clearInterval(timer);activeItem=null;removeAfterStop=null;busy = false; batch = null;
+    document.title = document.hidden && !signal.aborted ? '處理完成 — 小一點' : PAGE_TITLE; render(); }
 };
 // Keyboard navigation between tool tabs follows the WAI tabs pattern.
 $('.tool-tabs').addEventListener('keydown', e => {

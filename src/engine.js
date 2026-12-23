@@ -44,6 +44,17 @@ async function isAnimated(file) {
   // Extended WebP VP8X animation flag. Unlike a text search this cannot match image payload.
   return bytes.length >= 21 && String.fromCharCode(...bytes.slice(12, 16)) === 'VP8X' && Boolean(bytes[20] & 2);
 }
+// APNG declares its animation (acTL) before the first image data chunk.
+export async function isAnimatedPng(file) {
+  for (let offset = 8; offset + 8 <= file.size;) {
+    const view = new DataView(await file.slice(offset, offset + 8).arrayBuffer());
+    const type = String.fromCharCode(...new Uint8Array(view.buffer, 4, 4));
+    if (type === 'acTL') return true;
+    if (type === 'IDAT' || type === 'IEND') return false;
+    offset += 12 + view.getUint32(0);
+  }
+  return false;
+}
 async function canvasCompress(file, type, target, signal, report, quality = .8) {
   const image = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
@@ -103,6 +114,7 @@ export async function processMedia(file, output, target, signal, report, { level
   };
   check(signal);
   if (!automatic && sameFormat && file.size <= target) return { blob: file, size: file.size, met: true, format, unchanged: true };
+  if (extension === 'png' && await isAnimatedPng(file)) throw new Error('這是動態 PNG（APNG），壓縮後會變成單張圖片，因此未處理。原檔未變更。');
   const animated = await isAnimated(file);
   if (['jpg', 'webp'].includes(format) && !animated && !['mp4', 'mov'].includes(extension)) {
     return finish(await canvasCompress(file, format, target, signal, report, quality));
