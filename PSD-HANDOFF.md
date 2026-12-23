@@ -1,4 +1,7 @@
 # Media Press／小一點 — PSD / PSB 開發交接（最新）
+
+> 2026-12-23：依使用者要求，公開的 psd-lab 系列實驗頁已自網站移除。v12.2 移至 tests/fixtures/ 供自動測試使用，其餘版本可從 Git 歷史（69c8b93 以前）取回；下文的 psd-lab 網址均已失效。正式功能在 src/psd-engine.js 與 src/psd-ui.js。
+
 更新：2026-12-10 Asia/Taipei。這份文件優先於舊 HANDOFF.md 中過期的部署、PSD 與 UI 資訊；其餘既有產品規格仍應閱讀原文件及最新程式碼。
 
 ## 接手入口
