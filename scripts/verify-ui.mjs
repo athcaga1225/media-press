@@ -242,7 +242,11 @@ try {
   await queuePage.locator('#psd-tab').click();
   await queuePage.locator('#psd-file').setInputFiles(['first','second','third'].map(name=>({name:name+'.psb',mimeType:'application/octet-stream',buffer:fixture})));
   await queuePage.waitForFunction(()=>!document.querySelector('#psd-start').disabled);
-  await queuePage.locator('#psd-percent').fill('50');
+  for(const percent of ['75','25','50']){
+    await queuePage.locator(`[data-psd-percent="${percent}"]`).click();
+    assert.equal(await queuePage.locator('#psd-percent').inputValue(),percent);
+    assert.deepEqual(await queuePage.locator('[data-psd-percent].selected').allTextContents(),[percent+'%']);
+  }
   await queuePage.locator('#psd-start').click();
   await queuePage.waitForFunction(()=>document.querySelector('#psd-message').textContent.includes('已暫停佇列')&&!document.querySelector('#psd-start').disabled);
   const rows=queuePage.locator('#psd-items .psd-document');

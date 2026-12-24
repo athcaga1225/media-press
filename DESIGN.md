@@ -47,3 +47,4 @@ PSD / PSB is a fourth independent tab and is available. It shares the upload fra
 - "完成後自動下載" sits on the right of the 處理說明 row. It is off by default and remembered.
 - At 720px and below, once files are queued, the primary action is fixed to the bottom edge with a one-line settings summary, and row actions are 44px. Desktop is unaffected.
 - The primary button reads 處理中 n / total for batches and 重新處理 when every file is already done with the current settings.
+- PSD / PSB: percentage mode offers 75% / 50% / 25% presets below the input. A finished file uses one line: status pill, source → result size, change, dimensions, DPI and time (user request: no multi-row details). The Photoshop reminder appears once below the primary action instead of in every card.
