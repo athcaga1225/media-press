@@ -13,21 +13,20 @@ const icons = { Minimize2, ShieldCheck, CircleHelp, Files, Plus, FolderOpen, Ima
 const $ = s => document.querySelector(s);
 let files = [], mode = 'compress', busy = false, packing = false, controller;
 const modeFiles = new Map();const modeSettings = loadSettings();const active=new Set();let removeAfterStop=null;
-const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output','image-output','image-size'];
+const settingIds=['target','unit','compression-level','svg-width','svg-scale','svg-background','output'];
 const saveMode=()=>{if(mode==='psd')return;modeFiles.set(mode,files);modeSettings.set(mode,{values:Object.fromEntries(settingIds.map(id=>[id,$('#'+id).value])),method:document.querySelector('[name="compression-method"]:checked').value})};
 const restoreMode=()=>{let saved=modeSettings.get(mode);if(!saved)return;for(const [id,v] of Object.entries(saved.values))$('#'+id).value=v;for(const n of document.querySelectorAll('[name="compression-method"]'))n.checked=n.value===saved.method;updatePresets()};
 const rememberSettings=()=>{if(mode==='psd')return;saveMode();storeSettings(modeSettings)};
 import {elapsedText} from './elapsed.js';
 import { isHeicFile } from './heic.js';
-import { imageOutput } from './image-output.js';
 import { loadSettings, storeSettings, loadAutoDownload, storeAutoDownload } from './saved-settings.js';
 const PAGE_TITLE = document.title, IMAGE_OUTPUT_NOTE = document.querySelector('#output-note').textContent;
 let batch = null; // { done, total } while a run is active.
 const batchIndex = () => Math.min(batch.total, batch.done + 1);
 // Fingerprint of the settings that affect output, so finished files are not re-encoded needlessly.
 const settingsKey = () => JSON.stringify(mode === 'svg' ? ['svg-width', 'svg-scale', 'svg-background'].map(id => $('#' + id).value)
-  : unrestricted() ? ['auto', $('#compression-level').value, $('#image-output').value, $('#image-size').value]
-  : [mode === 'compress' ? $('#image-output').value + '/' + $('#image-size').value : $('#output').value, Number($('#target').value) * Number($('#unit').value)]);
+  : unrestricted() ? ['auto', $('#compression-level').value]
+  : [mode === 'compress' ? 'original' : $('#output').value, Number($('#target').value) * Number($('#unit').value)]);
 const pendingFiles = () => { const key = settingsKey(); return files.filter(item => !item.result || item.error || item.settingsKey !== key); };
 const extensions = { compress: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'mp4'], convert: ['mp4', 'mov'], svg: ['svg'] };
 const unrestricted = () => mode === 'compress' && document.querySelector('[name="compression-method"]:checked').value === 'auto';
@@ -41,7 +40,7 @@ function sync() {
   $('#dropzone').classList.toggle('has-files',!!files.length);
   $('#choose').textContent='點擊選擇';
   const ready = files.filter(item => item.result?.blob && !item.error).length;
-  $('#preserve-note').textContent=$('.preserve span').textContent=mode==='compress'&&$('#image-size').value!=='0'?`圖片最長邊超過 ${$('#image-size').value} px 時等比例縮小，不會放大。影片與動態圖片保留原始尺寸。`:unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始尺寸、影格率與完整片長';
+  $('.preserve span').textContent=unrestricted()?'依壓縮程度調整畫質，保留原始尺寸':'保留原始尺寸、影格率與完整片長';
   $('#download-zip').hidden = !ready;
   $('#download-zip').disabled = busy || !ready;
   $('#download-zip').textContent = packing ? '正在打包…' : `全部下載 ZIP (${ready})`;
@@ -59,17 +58,14 @@ function sync() {
   $('#compression-level').disabled = busy || !unrestricted();
   for (const node of document.querySelectorAll('#svg-width,#svg-scale,#svg-background')) node.disabled = busy || mode !== 'svg';
   $('#output').disabled = busy || mode !== 'convert';
-  $('#image-output').disabled = $('#image-size').disabled = busy || mode !== 'compress';
   document.querySelectorAll('[name="video-output"]').forEach(node => { node.disabled = busy || mode !== 'convert'; node.checked = node.value === $('#output').value; });
   $('#start-summary').textContent = mode === 'svg' ? `PNG · ${$('#svg-scale').value}x` : unrestricted() ? $('#compression-level').selectedOptions[0].textContent : `${mode === 'convert' ? ($('#output').value === 'gif' ? 'GIF' : 'WebP') + ' · ' : ''}目標 ${$('#target').value || '—'} ${$('#unit').selectedOptions[0].textContent}`;
-  if (mode === 'compress' && $('#image-output').value !== 'original') $('#start-summary').textContent += ` · 轉成 ${$('#image-output').selectedOptions[0].textContent}`;
-  if (mode === 'compress' && $('#image-size').value !== '0') $('#start-summary').textContent += ` · ${$('#image-size').selectedOptions[0].textContent}`;
   $('#start').classList.toggle('is-empty', !files.length && !busy && !packing);
   $('#start span').textContent = packing ? '正在打包…' : busy ? (batch?.total > 1 ? `處理中 ${batchIndex()} / ${batch.total}` : '處理中…') : !files.length ? '請先加入檔案' : !pendingFiles().length ? '重新處理' : mode === 'compress' ? '開始壓縮' : mode === 'svg' ? '轉成 PNG' : '開始轉檔';
 }
 function updateCompressionSettings() {
   const automatic = unrestricted();
-  $('#compression-method').hidden = $('#image-output-field').hidden = mode !== 'compress';
+  $('#compression-method').hidden = mode !== 'compress';
   $('#quality-settings').hidden = !automatic;
   $('#compression-fields').hidden = mode === 'svg';
   $('#compression-target').hidden = mode === 'svg' || automatic;
@@ -106,7 +102,7 @@ function setMode(next,animate=true) {
   $('.constraints-group').hidden = mode !== 'convert';
   $('.workspace').classList.toggle('convert-mode', mode === 'convert');
   $('#svg-summary').hidden = mode !== 'svg';
-  $('.preserve').hidden = mode !== 'convert'; $('#preserve-note').hidden = mode === 'svg';
+  $('.preserve').hidden = mode === 'svg';
   $('.engine-note').hidden=mode==='compress'&&unrestricted(); $('.engine-note').textContent = mode === 'svg' ? 'SVG 轉 PNG 不需下載影片轉檔工具。' : '首次處理影片或動畫時，需下載轉檔工具（約 10 MB），之後會存在瀏覽器中重複使用。較大的檔案建議使用電腦版 Chrome 或 Edge。';
   $('#output-note').textContent = mode === 'compress' ? IMAGE_OUTPUT_NOTE : '動畫輸出不含音訊。';
   restoreMode();message(''); updateCompressionSettings(); render(); if(animate)fadeSettings();
@@ -240,7 +236,7 @@ $('#settings-form').onsubmit = async e => {
       active.add(item);item.started=performance.now();item.elapsedMs=null;item.result = null; item.resultUrl = null; item.error = false; item.processing = true; item.status = '正在準備…'; render();
       try {
         const report = text => { item.status = text; }; // Keep encoder diagnostics internal; show only the stable processing state.
-        const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, mode === 'compress' ? imageOutput(item.file.name, $('#image-output').value) : output, target, signal, report, { level: $('#compression-level').value, maxSide: mode === 'compress' ? Number($('#image-size').value) : 0, imagePool });
+        const result = mode === 'svg' ? await convertSvg(item.file, { width: $('#svg-width').value, scale: $('#svg-scale').value, background: $('#svg-background').value }, signal, report) : await processMedia(item.file, output, target, signal, report, { level: $('#compression-level').value, imagePool });
         if (signal.aborted) throw new DOMException('已停止', 'AbortError');
         item.result = result; item.settingsKey = key; item.resultUrl = URL.createObjectURL(result.blob);
         const reduction = Math.round((1 - result.size / item.file.size) * 100);
@@ -254,7 +250,7 @@ $('#settings-form').onsubmit = async e => {
   let imagePool = null;
   try {
     const parallel = [], sequential = [];
-    for (const item of queue) (mode === 'compress' && await canRunInParallel(item.file, imageOutput(item.file.name, $('#image-output').value)).catch(() => false) ? parallel : sequential).push(item);
+    for (const item of queue) (mode === 'compress' && await canRunInParallel(item.file, output).catch(() => false) ? parallel : sequential).push(item);
     if (parallel.length && !signal.aborted) {
       const size = Math.min(parallel.length, imagePoolSize(navigator.hardwareConcurrency, navigator.deviceMemory));
       const pool = imagePool = createImagePool(size);

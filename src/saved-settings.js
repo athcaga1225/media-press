@@ -2,9 +2,7 @@
 const KEY = 'media-press-settings-v1';
 const choices = {
   unit: ['1000', '1000000'], 'compression-level': ['high', 'balanced', 'small'],
-  'svg-scale': ['1', '2', '4'], 'svg-background': ['transparent', 'white'],
-  'image-output': ['original', 'jpg', 'png', 'webp'],
-  'image-size': ['0', '2560', '1920', '1280', '800']
+  'svg-scale': ['1', '2', '4'], 'svg-background': ['transparent', 'white']
 };
 const outputs = { compress: ['original'], convert: ['webp', 'gif'], svg: ['original', 'webp'] };
 export function cleanSettings(raw) {

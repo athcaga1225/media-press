@@ -142,34 +142,17 @@ try {
     assert.deepEqual(runtimeErrors, [], `Runtime errors at ${viewport.width}x${viewport.height}`);
     await page.close();
   }
-  // Image format conversion must produce real files of the chosen type.
+  // Compression keeps the format even if an older visit stored a conversion choice.
   const convertPage=await browser.newPage({viewport:{width:1440,height:900}});
+  await convertPage.addInitScript(()=>localStorage.setItem('media-press-settings-v1',JSON.stringify({compress:{values:{target:'150',unit:'1000',output:'original','image-output':'webp','image-size':'800'},method:'target'}})));
   await convertPage.goto(url,{waitUntil:'load'});
   await convertPage.waitForFunction(()=>Boolean(document.querySelector('#dropzone .upload-icon svg')));
-  await convertPage.locator('#file-input').setInputFiles({name:'dot.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
-  for(const [format,mime] of [['webp','image/webp'],['jpg','image/jpeg']]){
-    await convertPage.locator('#image-output').selectOption(format);
-    await convertPage.locator('#start').click();
-    const link=convertPage.locator('#queue a.download[download="dot.'+format+'"]');
-    await link.waitFor({timeout:15000});
-    assert.equal(await link.evaluate(async a=>(await(await fetch(a.href)).blob()).type),mime);
-  }
-  // Downscaling follows the chosen longest side, also when several files run at once.
-  const wide=await convertPage.evaluate(async()=>{const c=new OffscreenCanvas(1000,500);c.getContext('2d').fillRect(0,0,1000,500);return [...new Uint8Array(await(await c.convertToBlob({type:'image/png'})).arrayBuffer())]});
-  await convertPage.locator('#clear').click();
-  await convertPage.locator('#image-size').selectOption('800');
-  await convertPage.locator('#file-input').setInputFiles(['a','b','c'].map(n=>({name:n+'.png',mimeType:'image/png',buffer:Buffer.from(wide)})));
-  await convertPage.locator('#start').click();
-  await convertPage.waitForFunction(()=>document.querySelectorAll('#queue a.download').length===3,null,{timeout:20000});
-  assert.deepEqual(await convertPage.evaluate(async()=>{const o=[];for(const a of document.querySelectorAll('#queue a.download')){const m=await createImageBitmap(await(await fetch(a.href)).blob());o.push(a.download+' '+m.width+'x'+m.height)}return o}),['a.jpg 800x400','b.jpg 800x400','c.jpg 800x400']);
-  await convertPage.locator('#image-size').selectOption('0');
   // Automatic download is opt-in and produces exactly one download per run.
   await convertPage.locator('#auto-download').check();
   const png={mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')};
-  await convertPage.locator('#clear').click();
   await convertPage.locator('#file-input').setInputFiles({name:'one.png',...png});
   let [autoFile]=await Promise.all([convertPage.waitForEvent('download',{timeout:15000}),convertPage.locator('#start').click()]);
-  assert.equal(autoFile.suggestedFilename(),"one.jpg");
+  assert.equal(autoFile.suggestedFilename(),"one.png");
   await convertPage.locator('#file-input').setInputFiles([{name:'two.png',...png},{name:'three.png',...png}]);
   [autoFile]=await Promise.all([convertPage.waitForEvent('download',{timeout:15000}),convertPage.locator('#start').click()]);
   assert.equal(autoFile.suggestedFilename(),"media-press-results.zip");

@@ -43,7 +43,6 @@ PSD / PSB is a fourth independent tab and is available. It shares the upload fra
 ## Updates of 2026-12-23 (these override older statements above)
 - Actual palette: ink #292830, action #505dd9, muted #6c6a74, canvas #f7f6f2, line #e3e0da, tint #eceefc.
 - The settings track is 280px in every mode; it replaced the earlier 360px track. Main fields use the shared --field-height.
-- Compression mode ends with an inline output-format row (36px select) in the slot of the preservation statement. That statement now lives in the processing help for compression and stays visible in video conversion.
 - "完成後自動下載" sits on the right of the 處理說明 row. It is off by default and remembered.
 - At 720px and below, once files are queued, the primary action is fixed to the bottom edge with a one-line settings summary, and row actions are 44px. Desktop is unaffected.
 - The primary button reads 處理中 n / total for batches and 重新處理 when every file is already done with the current settings.
